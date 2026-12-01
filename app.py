@@ -179,26 +179,19 @@ def view_input():
     """Display a specified user input"""
     return render_template('viewInput.html', page_title='View Item')
 
+
 @app.route('/view_tag/')
-def view_tag():
-    """Display a user's existing tags, optionally update a tag's name or description"""
+def edit_tag():
+    """View a user's existing tags, optionally edit tag's name or description, or delete it"""
     #get current user
     sid = session.get('sid')
     if sid is None:
-        flash('Please log in to display tags.')
+        flash('Please log in to see, edit, or delete tags.')
         return redirect(url_for('home'))
-
-    return "This page not implememted but supposed to display a tag."
-
-@app.route('/delete_tag/')
-def delete_tag():
-    """Delete a tag and removes its links to all of a user's inputs."""
-    #get current user
-    sid = session.get('sid')
-    if sid is None:
-        flash('Please log in to delete tags.')
-        return redirect(url_for('home'))
-    return 'Tag deletion is not implemented in this draft.'
+    
+    action = request.args.get('type')
+    if action == delete:
+        delete_tag(tag)
 
 
 from datetime import date 
