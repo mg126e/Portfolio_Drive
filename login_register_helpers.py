@@ -22,10 +22,10 @@ def hash_password(password):
     return pwd_context.hash(password)
 
 def verify_password(password, stored_hash):
-    """
+    '''
     Returns (ok, new_hash_or_none) The caller is expected
     to update the stored_hash if there's a new_hash
-    """
+    '''
     if not pwd_context.verify(password, stored_hash):
         return False, None
     # Password is okay, but does it need updating?

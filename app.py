@@ -9,6 +9,7 @@ import sys, os
 import secrets
 import cs304dbi as dbi
 print(dbi.conf('projectdrive_db'))
+from datetime import date 
 import login_register_helpers as lrh # handles login and register logic
 import search as sch # handles search tag and titles
 import file_upload as fuh # handles create input and upload files
@@ -134,7 +135,6 @@ def editProfile():
             flash('Profile updated successfully.')
             return redirect(url_for('home'))
 
-
 @app.route('/query/')
 def search():
     '''Search for a given tag or title and display all results.
@@ -171,7 +171,7 @@ def search():
         results=results
     )
 
-@app.route('/view_input/')
+@app.route('/view_input/<input_id>')
 def view_input():
     '''Display a specified user input'''
     sid = session.get('sid')
@@ -179,8 +179,15 @@ def view_input():
         flash('Please log in to view inputs.')
         return redirect(url_for('home'))
     
-    
-    return render_template('viewInput.html', page_title='View Item')
+    conn = dbi.connect()
+    input_object = get_object_from_input(conn, sid, input_id)
+    file = get_uploadedfile_from_input(conn, sid, input_id)
+
+    return render_template(
+        'viewInput.html',
+        input=input_object
+        file=
+        page_title='View Item')
 
 
 @app.route('/view_tag/', methods=['POST'])
@@ -192,16 +199,15 @@ def edit_tag():
         flash('Please log in to see, edit, or delete tags.')
         return redirect(url_for('home'))
     
-    action = request.args.get('type')
+    action = request.forms.get('type')
     conn = dbi.connect()
     if action == "edit":
-        new_name = request.forms.get('type')
+        new_name = request.forms.get('action')
         edit_tag(conn, tag,)
     if action == "delete":"
         delete_tag(conn, tag)
 
 
-from datetime import date 
 @app.route('/upload/', methods=['POST', 'GET'])
 def file_upload():
     '''Display the creation form and handle item submissions.'''

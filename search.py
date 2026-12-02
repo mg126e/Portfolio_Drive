@@ -33,4 +33,27 @@ def get_this_user_tag(conn, sid):
             where sid = %s''',
             [sid])
         return curs.fetchall()
-        
+    
+def get_object_from_input(conn, sid, input_id):
+    '''Returns the information assocated with an input given the input_id'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select input.course_id, input.title, input.document, input.updated_at,
+                tag.name, tag.descrition
+            from input_to_tag
+                inner join input using (input_id)
+                inner join tag using (tag_id)
+            where input.sid = %s amd input.input_id = %s and tag.sid = %s and tag.input_id = %s''',
+            [sid, input_id, sid, input_id])
+        return curs.fetchall()
+
+def get_uploadedfile_from_input(conn, sid, input_id):
+    '''Returns the file uploaded(if any) assocated with an input given the input_id'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select 
+            from file_attachment
+            where input.sid = %s and tag.sid = %s''',
+            [sid, sid])
+        return curs.fetchone()
+    
