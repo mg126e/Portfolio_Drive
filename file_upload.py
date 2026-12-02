@@ -1,4 +1,4 @@
-"""Helpers for saving uploaded files and creating item records."""
+'''Helpers for saving uploaded files and creating item records.'''
 
 import os
 import secrets
@@ -29,6 +29,7 @@ def get_or_create_course(curs, sid, course_number):
     if row:
         course_id = row['course_id']
     else:
+        # needs to be thread-safe
         # the form has no course name field so the code is used as the name
         curs.execute('''insert into course(course_code, course_name, institution)
             values (%s, %s, %s)''',
@@ -47,7 +48,7 @@ def add_course_membership(curs, sid, course_id, term):
     return
 
 def create_item(curs, sid, course_id, name, text_content):
-    '''adds the item to the input table and returns its id.'''
+    '''Adds the item to the input table and returns its id.'''
     curs.execute('''
         insert into input(sid, course_id, title, document, created_at, updated_at)
         values (%s, %s, %s, %s, now(), now())''',

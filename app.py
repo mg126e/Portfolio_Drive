@@ -48,6 +48,7 @@ def home():
 
 @app.route('/about/')
 def about():
+    '''Desplays the about page. Render template when returned'''
     return render_template('about.html', page_title='About Page')
 
 @app.route('/login/', methods=['POST', 'GET'])
@@ -58,7 +59,7 @@ def login():
     else:
         if request.form.get('email') != '' and request.form.get('password') != '':
             if lrh.login_helper(request.form.get('email'), 
-            request.form.get('password'), dbi):
+                request.form.get('password'), dbi):
                 return redirect(url_for('home'))
             else:
                 return redirect(url_for('login'))
@@ -68,14 +69,13 @@ def login():
 
 @app.route('/register/', methods=['POST', 'GET'])
 def register():
-    """Displays the registration page and handles registration requests. 
+    '''Displays the registration page and handles registration requests. 
     Each user must have a unique email but may have the same username as others. 
-    Email must be a college/university email address."""
+    Email must be a college/university email address.'''
     if request.method == 'GET':
         return render_template('register.html', page_title='Register')
     else:
-        if (request.form.get('email') != ''and request.form.get('password1') != ''
-        and request.form.get('password2') != ''):
+        if (request.form.get('email') != ''and request.form.get('password1') != '' and request.form.get('password2') != ''):
             if password1 := request.form.get('password1') != request.form.get('password2'):
                 flash('passwords do not match', 'error')
                 return redirect(url_for('register'))
@@ -92,18 +92,19 @@ def register():
 
 @app.route('/logout/')
 def logout():
-    """Logs out the user and clears the session. Directing to home redirects to login page"""
+    '''Logs out the user and clears the session. Directing to home redirects to login page'''
     session.clear()
     return redirect(url_for('home'))
 
 @app.route('/home/editProfile/', methods=['POST', 'GET'])
 def editProfile():
     '''Edit the profile info'''
-    if 'username' not in session:
-        flash('Please login to edit your profile.')
-        return redirect(url_for('logout'))
+    sid = session.get('sid')
+    if sid is None:
+        flash('Please log in to search tags.')
+        return redirect(url_for('home'))
+
     if request.method == 'GET':
-        sid = session.get('sid')
         with dbi.connect() as conn:
             row = eph.get_profile(conn, sid)
             if row is None:
@@ -120,10 +121,6 @@ def editProfile():
                     page_title='Edit Profile', info=row,
                     major1=major1, major2=major2)
     else:
-        sid = session.get('sid')
-        if sid is None:
-            flash('Please log in to edit your profile.')
-            return redirect(url_for('logout'))
         major1 = request.form.get('major1')
         major2 = request.form.get('major2')
         if major1 == '':
@@ -140,9 +137,9 @@ def editProfile():
 
 @app.route('/query/')
 def search():
-    """Search for a given tag or title and display all results.
+    '''Search for a given tag or title and display all results.
     ***This function ONLY handles search tags and input titles owned by the 
-    logged-in user for this phase"""
+    logged-in user for this phase'''
     #get current user
     sid = session.get('sid')
     if sid is None:
@@ -176,13 +173,19 @@ def search():
 
 @app.route('/view_input/')
 def view_input():
-    """Display a specified user input"""
+    '''Display a specified user input'''
+    sid = session.get('sid')
+    if sid is None:
+        flash('Please log in to view inputs.')
+        return redirect(url_for('home'))
+    
+    
     return render_template('viewInput.html', page_title='View Item')
 
 
-@app.route('/view_tag/')
+@app.route('/view_tag/', methods=['POST'])
 def edit_tag():
-    """View a user's existing tags, optionally edit tag's name or description, or delete it"""
+    '''Edit tag's name or description, or delete it'''
     #get current user
     sid = session.get('sid')
     if sid is None:
@@ -190,8 +193,12 @@ def edit_tag():
         return redirect(url_for('home'))
     
     action = request.args.get('type')
-    if action == delete:
-        delete_tag(tag)
+    conn = dbi.connect()
+    if action == "edit":
+        new_name = request.forms.get('type')
+        edit_tag(conn, tag,)
+    if action == "delete":"
+        delete_tag(conn, tag)
 
 
 from datetime import date 
