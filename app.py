@@ -29,8 +29,7 @@ def home():
     if 'username' in session:
         username = session['username']
         sid = session['sid']
-        session['visits'] = 1+int(session.get('visits',0))
-        sql = '''SELECT * FROM student WHERE sid = %s'''
+        sql = '''SELECT username, email, instatution, graduation_year, major1, major2 FROM student WHERE sid = %s'''
         with dbi.connect() as conn:
             with dbi.dict_cursor(conn) as curs:
                 curs.execute(sql, [sid])
@@ -57,9 +56,11 @@ def login():
         return render_template('login.html', page_title='Login')
     else:
         if request.form.get('email') != '' and request.form.get('password') != '':
-            if lrh.login_helper(request.form.get('email'), 
-            request.form.get('password'), dbi):
-                return redirect(url_for('home'))
+            if lrh.login_helper(request.form.get('email'),
+                with dbi.connect() as conn:
+                    with dbi.dict_cursor(conn) as curs: 
+                        request.form.get('password'), curs, conn):
+                        return redirect(url_for('home'))
             else:
                 return redirect(url_for('login'))
         else:
@@ -82,7 +83,7 @@ def register():
             else:
                 if lrh.register_helper(
                     request.form.get('email'), request.form.get('username'), 
-                    request.form.get('password1'), request.form.get('password2'), dbi):
+                    request.form.get('password1'), request.form.get('password2'), conn, curs):
                     return redirect(url_for('home'))
                 else:
                     return redirect(url_for('register'))

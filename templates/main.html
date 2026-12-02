@@ -7,17 +7,16 @@
 <p>Welcome {{ info.username }}</p>
 <p>Email: {{ info.email }}</p>
 <p>Institution: {{ info.institution }}</p>
+<p>Graduation Year: {{ info.graduation_year }}</p>
 
 {% if info.major2 and info.major2 != 'none' %}
     <p>Majors: {{ info.major1 }}, {{ info.major2 }}</p>
-    <a href="{{ url_for('editProfile') }}">
-        <img src="{{ url_for('static', filename='image/pencil.svg') }}" alt="pencil to edit" width="20" height="20">
-    </a>
 {% else %}
     <p>Major: {{ info.major1 }}</p> 
-    <a href="{{ url_for('editProfile') }}">
+{% endif %}
+
+<a href="{{ url_for('editProfile') }}">
         <img src="{{ url_for('static', filename='image/pencil.svg') }}" alt="pencil to edit" width="20" height="20">
     </a>
-{% endif %}
 
 {% endblock %}

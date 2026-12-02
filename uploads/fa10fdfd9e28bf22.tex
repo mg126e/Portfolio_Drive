@@ -1,0 +1,355 @@
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% This is the preamble. Don't edit this %%%
+%%% unless you need to add a package.     %%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  
+
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+
+% Reduces the size of the top and bottom margins
+\usepackage[top=0.75in,bottom=0.75in,left=1.5in,right=1.5in]{geometry}
+
+% Restores paragraph indents in the minipage boxes
+\makeatletter % Needed to use @ character
+\newcommand{\@minipagerestore}{\setlength{\parindent}{1.5em}}
+\makeatother % Reset @ character catcode
+
+% One option for making pseudocode
+\usepackage[linesnumbered, ruled, vlined, norelsize]{algorithm2e}
+
+% Useful for writing equations in the "align" environment among other things
+\usepackage{amsmath}
+
+% Provides theorem and proof environments
+\usepackage{amsthm}
+
+% Needed for font colors
+\usepackage[dvipsnames]{xcolor}
+
+% Needed for making TikZ figures
+\usepackage{tikz}
+\usetikzlibrary{arrows}
+
+% Needed for some math symbols
+\usepackage{amsfonts}
+
+% Defines a claim environment
+\newtheorem{claim}{Claim}
+
+% For adding links
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,
+    urlcolor=blue
+}
+
+
+
+
+\title{Assignment 0}
+% Please fill in your name and id here
+% E.g., Brian Brubach (bb100)
+\author{Your Name (id)}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\textcolor{red}{\paragraph{Note:} This is just a practice assignment that won't be graded for correctness, but you are still required to submit it by the due date as part of your class participation grade. We strongly recommend using Overleaf to start with. Its compiler is more forgiving and will try to generate some kind of pdf even with errors in the latex syntax. Below is the standard description that will be on the first page of all assignments in this course.}
+
+
+To complete this assignment, download a copy of Assignment0.tex from the google drive folder. That is the tex file used to generate this document. Fill in your answer in the rectangular boxes provided. Add your name and id at the top. Leave the rest of the document unmodified. If you're using Overleaf, the ``File outline'' in the lower left of the browser window will give you links to all of the problems.
+
+Your answers should fit inside of the rectangular boxes without modifying font size, etc., but do not need to fill the boxes. Often half of the box or less will be sufficient. If your answer is too long to fit, that's a sign that you're probably adding unnecessary information. Please do not adjust the size or location of the answer boxes since these are used by Gradescope.
+
+When you are asked to provide an algorithm, you should describe it in words. You may also include pseudocode if you want, but \textbf{pseudocode is not required and not sufficient by itself} to describe your algorithm. Try to keep your algorithm descriptions and proofs as clear and concise as possible. When you are still learning to write proofs, it's difficult to be both precise and concise at the same time. Just do your best.
+
+For {\color{NavyBlue}Collaboration Problems}, remember that you can discuss how to solve the problem with other students. However, you should write your answer by yourself and not share your written answer with anyone. For {\color{ForestGreen}Individual Problems}, everything should be done individually. Please consult the course syllabus for additional guidance on the honor code and course policies.
+
+If you have general clarification questions about the homework, please ask them in the google group so that all students can have the question answered. Otherwise, you can come to drop-in hours (including by appointment) if you are struggling with a problem.
+
+
+
+
+
+
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%-----PROBLEM 1-----%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\section*{Problem 1 [0 points] {\color{ForestGreen} Individual Problem}}
+ 
+
+In the box below, please acknowledge that you have read the course syllabus and that you have disabled AI writing tools in whatever software you are using to write this (in Overleaf, that means disabling Writefull which appears as yellow underlines with suggested text).
+
+If you have any remaining questions about the syllabus, feel free to add them here too. Also, remember that you are not expected to fill the answer boxes.
+
+
+
+
+
+
+
+
+\subsection*{Answer Problem 1:}
+\setlength{\fboxsep}{0.25in}
+\fbox{%
+\begin{minipage}[c][2in][t]{0.905\linewidth}
+% ADD YOUR ANSWER BELOW HERE
+
+Replace this text with your answer. Do not change the size of the box. Your answer should fit inside the box, but does not need to fill the box.
+
+
+
+
+
+
+
+
+
+
+
+% ADD YOUR ANSWER ABOVE HERE
+\end{minipage}%
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%-----PROBLEM 2-----%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \newpage
+\section*{Problem 2 [0 points] {\color{NavyBlue} Collaboration Problem}}
+
+These questions give you practice with some challenges and errors that arise while using latex. You will not be graded on how successful you are, but you should try to fix all of them.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\subsection*{(2A) [0 points]}
+
+Enter the math mode.
+
+
+\subsection*{Answer Problem 2A:}
+\setlength{\fboxsep}{0.25in}
+\fbox{%
+\begin{minipage}[c][1.25in][t]{0.905\linewidth}
+% ADD YOUR ANSWER BELOW HERE
+
+Do you see that little red ``2'' next to the ``Recompile'' button in Overleaf? That means there are two errors in this document. If you click on it, you'll see in the error log that one of them is right here. To make your latex compiler happy, enclose all mathematical expressions, symbols, notation, etc. in math mode by adding a \$ before and after expressions like \sqrt{2}.
+
+
+
+
+
+
+
+
+
+
+
+% ADD YOUR ANSWER ABOVE HERE
+\end{minipage}%
+}
+
+
+
+
+
+
+
+\newpage
+\subsection*{(2B) [0 points]}
+
+Raise your power.
+
+
+
+\subsection*{Answer Problem 2B:}
+\setlength{\fboxsep}{0.25in}
+\fbox{%
+\begin{minipage}[c][0.5in][t]{0.905\linewidth}
+% ADD YOUR ANSWER BELOW HERE
+
+Fix this so that it is $x$ rasied to the power $1/2$: $x^1/2$
+
+
+
+
+
+
+
+
+
+
+
+% ADD YOUR ANSWER ABOVE HERE
+\end{minipage}%
+}
+
+
+
+
+
+\subsection*{(2C) [0 points]}
+
+Become a quotation sensation.
+
+
+\subsection*{Answer Problem 2C:}
+\setlength{\fboxsep}{0.25in}
+\fbox{%
+\begin{minipage}[c][0.5in][t]{0.905\linewidth}
+% ADD YOUR ANSWER BELOW HERE
+
+These "quotation marks" look wrong. Make them appear correctly.
+
+
+
+
+
+
+
+
+
+
+
+% ADD YOUR ANSWER ABOVE HERE
+\end{minipage}%
+}
+
+
+
+
+\subsection*{(2D) [0 points]}
+
+Steal from the best.
+
+\paragraph{Hint:} 
+Sometimes you can look at the latex used to generate the problem description to find the correct latex commands for things like $n\log_2{n}$.
+
+
+\subsection*{Answer Problem 2D:}
+\setlength{\fboxsep}{0.25in}
+\fbox{%
+\begin{minipage}[c][1.25in][t]{0.905\linewidth}
+% ADD YOUR ANSWER BELOW HERE
+
+Make $nlog2n$ appear correctly (e.g., without the ``log'' italicized and with the base ``2'' as a subscript).
+
+
+
+
+
+
+
+
+
+
+
+% ADD YOUR ANSWER ABOVE HERE
+\end{minipage}%
+}
+
+
+
+
+\newpage
+\subsection*{(2E) [0 points]}
+
+Escape the math mode.
+
+
+
+\subsection*{Answer Problem 2E:}
+\setlength{\fboxsep}{0.25in}
+\fbox{%
+\begin{minipage}[c][2in][t]{0.905\linewidth}
+% ADD YOUR ANSWER BELOW HERE
+
+I started writing my solution and everything was going fine. Then, I entered math mode to write $n+1 and something went horribly wrong. Please help me. I can't escape. Everything is italicized and the spaces won't show up. Anyway, here is my assignment. I submitted it 10 minutes after the deadline because my computer crashed. So I don't think I should have to use one of my extensions. Also, I haven't slept in three days. 
+
+
+
+
+
+
+
+
+
+
+% ADD YOUR ANSWER ABOVE HERE
+\end{minipage}%
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\end{document}
+
+
+
+
