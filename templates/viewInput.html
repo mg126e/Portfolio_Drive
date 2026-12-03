@@ -7,35 +7,52 @@
     Last updated at: {{input.updated_at}}
 </p>
 <p>
-    {{input.course_id}}
-</p>
-<p>
-    {%if has documnet%}
-    {{input.document}}
-    else nothing
-</p>
-<p>
-    {%if has documnet%}
-    {{input.document}}
-    else nothing
+    Course ID: {{input.course_id or None}}
 </p>
 
-<h2>
-    Tag(s):
-</h2>
-<p>
-    {% for all tags for this input%}
-    {input.name}
-</p>
-<p>
-    {%if has description%}
-    {{input.description}}
-    else nothing
-</p>
+<h2>Documentation:</h2>
+{% if input.document %}
+    <p>{{ input.document }}</p>
+{% else %}
+    <p>No written content.</p>
+{% endif %}
 
-<p>Item details and file downloads are not implemented in this draft.</p>
-<a href="{{ url_for('search') }}">
-    Return to search
-</a>
+<h2>Tag(s):</h2>
+{% if tags %}
+    <ul>
+    {% for tag in tags %}
+        <li>
+            {{ tag.name }}
+            {% if tag.description %}
+                —> {{ tag.description }}
+            {% endif %}
+            <input type=""
+        </li>
+    {% endfor %}
+    </ul>
+{% else %}
+    <p>No tags.</p>
+{% endif %}
+
+<h2>Uploaded file</h2>
+{% if file %}
+    <p>{{ file.original_filename }}:</p>
+    <iframe
+        src="{{ url_for('download_file', file_id=file.file_id) }}"
+        width="85%"
+        height="600">
+    </iframe>
+    {% if file.file_size %}
+        ({{ file.file_size }} bytes)
+    {% endif %}
+{% else %}
+    <p>No files attached.</p>
+{% endif %}
+
+<div>
+    <a href="{{ url_for('search') }}">
+        Return to search
+    </a>
+</div>
 
 {% endblock %}

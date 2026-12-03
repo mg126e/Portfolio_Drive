@@ -2,6 +2,7 @@ from passlib.context import CryptContext
 import pymysql
 from flask import (Flask, render_template, url_for,
                    redirect, flash, session)
+import cs304dbi as dbi
 
 pwd_context = CryptContext(
     schemes=["argon2", "bcrypt"],
@@ -75,7 +76,7 @@ def register_helper(email, username, password1, password2, conn):
     hashed = hash_password(password1)
     print('REGISTER', username)
     # should probably be a helper function
-    with dbi.cursor(conn) as curs:
+    with dbi.dict_cursor(conn) as curs:
         sql = '''SELECT sid FROM student WHERE email = %s'''
         curs.execute(sql, [email])
         if curs.fetchone() is not None:

@@ -33,27 +33,34 @@ def get_this_user_tag(conn, sid):
             where sid = %s''',
             [sid])
         return curs.fetchall()
-    
+
 def get_object_from_input(conn, sid, input_id):
-    '''Returns the information assocated with an input given the input_id'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
-            select input.course_id, input.title, input.document, input.updated_at,
-                tag.name, tag.descrition
-            from input_to_tag
-                inner join input using (input_id)
-                inner join tag using (tag_id)
-            where input.sid = %s amd input.input_id = %s and tag.sid = %s and tag.input_id = %s''',
-            [sid, input_id, sid, input_id])
+            select input_id, course_id, title, document, updated_at
+            from input
+            where sid = %s and input_id = %s''', 
+            [sid, input_id])
+        return curs.fetchone()
+
+def get_tags_from_input(conn, sid, input_id):
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select tag.tag_id, tag.name, tag.description
+            from tag
+                join input_to_tag using (tag_id)
+            where input_to_tag.input_id = %s
+              and tag.sid = %s
+            order by tag.name''', 
+            [input_id, sid])
         return curs.fetchall()
 
-def get_uploadedfile_from_input(conn, sid, input_id):
+def get_uploadedfile_from_input(conn, input_id):
     '''Returns the file uploaded(if any) assocated with an input given the input_id'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
-            select 
+            select file_id, original_filename, file_size
             from file_attachment
-            where input.sid = %s and tag.sid = %s''',
-            [sid, sid])
+            where input_id = %s''',
+            [input_id])
         return curs.fetchone()
-    

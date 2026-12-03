@@ -11,9 +11,10 @@ import cs304dbi as dbi
 print(dbi.conf('projectdrive_db'))
 from datetime import date 
 import login_register_helpers as lrh # handles login and register logic
+import edit_profile as eph # handles edit profile
 import search as sch # handles search tag and titles
 import file_upload as fuh # handles create input and upload files
-import edit_profile as eph # handles edit profile
+import file_download as fdh #handles download files
 
 # we need a secret_key to use flash() and sessions
 app.secret_key = secrets.token_hex()
@@ -59,11 +60,14 @@ def login():
         return render_template('login.html', page_title='Login')
     else:
         if request.form.get('email') != '' and request.form.get('password') != '':
-            if lrh.login_helper(request.form.get('email'), 
-                request.form.get('password'), dbi):
+            with dbi.connect() as conn:
+                logged_in = lrh.login_helper(
+                    request.form.get('email'),
+                    request.form.get('password'),
+                    conn)
+            if logged_in:
                 return redirect(url_for('home'))
-            else:
-                return redirect(url_for('login'))
+            return redirect(url_for('login'))
         else:
             flash('enter all fields', 'error')
             return redirect(url_for('login'))
@@ -81,12 +85,16 @@ def register():
                 flash('passwords do not match', 'error')
                 return redirect(url_for('register'))
             else:
-                if lrh.register_helper(
-                    request.form.get('email'), request.form.get('username'), 
-                    request.form.get('password1'), request.form.get('password2'), dbi):
+                with dbi.connect() as conn:
+                    registered = lrh.register_helper(
+                        request.form.get('email'),
+                        request.form.get('username'),
+                        request.form.get('password1'),
+                        request.form.get('password2'),
+                        conn)
+                if registered:
                     return redirect(url_for('home'))
-                else:
-                    return redirect(url_for('register'))
+                return redirect(url_for('register'))
         else:
             flash('enter all fields', 'error')
             return redirect(url_for('register'))
@@ -172,23 +180,48 @@ def search():
     )
 
 @app.route('/view_input/<input_id>')
-def view_input():
-    '''Display a specified user input'''
+def view_input(input_id):
+    '''Display a specified user input with the tags and file attachments if any'''
     sid = session.get('sid')
     if sid is None:
         flash('Please log in to view inputs.')
         return redirect(url_for('home'))
     
     conn = dbi.connect()
-    input_object = get_object_from_input(conn, sid, input_id)
-    file = get_uploadedfile_from_input(conn, sid, input_id)
+    input_object = sch.get_object_from_input(conn, sid, input_id)
+    #don't allow for nonexisting input query
+    if input_object is None:
+        return 404
+    tags = sch.get_tags_from_input(conn, sid, input_id)
+    file = sch.get_uploadedfile_from_input(conn, input_id)
 
     return render_template(
         'viewInput.html',
-        input=input_object
-        file=
+        input=input_object,
+        tags=tags,
+        file=file,
         page_title='View Item')
 
+
+@app.route('/downlaod_file/<file_id>')
+def download_file(file_id):
+    sid = session.get('sid')
+    if sid is None:
+        flash('Please log in to view this file.')
+        return redirect(url_for('home'))
+
+    conn = dbi.connect()
+    file = fdh.get_file_info(conn, sid, file_id)
+    #don't allow for nonexisting file query
+    if file is None:
+        return 404
+
+    return send_from_directory(
+        app.config['UPLOADS'],
+        file['storage_key'],
+        mimetype=file['content_type'],
+        download_name=file['original_filename']
+    )
 
 @app.route('/view_tag/', methods=['POST'])
 def edit_tag():
@@ -204,7 +237,7 @@ def edit_tag():
     if action == "edit":
         new_name = request.forms.get('action')
         edit_tag(conn, tag,)
-    if action == "delete":"
+    if action == "delete":
         delete_tag(conn, tag)
 
 
