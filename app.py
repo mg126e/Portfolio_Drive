@@ -31,8 +31,7 @@ def home():
     if 'username' in session:
         username = session['username']
         sid = session['sid']
-        session['visits'] = 1+int(session.get('visits',0))
-        sql = '''SELECT * FROM student WHERE sid = %s'''
+        sql = '''SELECT username, email, instatution, graduation_year, major1, major2 FROM student WHERE sid = %s'''
         with dbi.connect() as conn:
             with dbi.dict_cursor(conn) as curs:
                 curs.execute(sql, [sid])
