@@ -73,6 +73,10 @@ def login_helper(email, passwd, conn):
 
 def register_helper(email, username, password1, password2, conn):
     '''Helper function for user registration, stores the email, username, and password into database'''
+    if not password1 or password1 != password2:
+        flash('Passwords do not match.')
+        return False
+    
     hashed = hash_password(password1)
     print('REGISTER', username)
     # should probably be a helper function

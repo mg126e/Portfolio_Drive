@@ -17,4 +17,8 @@ source <path-to-your-cs304-venv>/bin/activate
 3. install packages
 pip install -r requirements.txt
 
+
+Login-required:
+Only the register/login page does not require logging in as the user
+All the other features are login-required and can only preceed with more actions or view inputs
      

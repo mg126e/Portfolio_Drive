@@ -222,8 +222,8 @@ def download_file(file_id):
         download_name=file['original_filename']
     )
 
-@app.route('/view_tag/', methods=['POST'])
-def edit_tag():
+@app.route('/view_input/edit_tag/<tag_id>', methods=['POST'])
+def edit_tag(tag_id):
     '''Edit tag's name or description, or delete it'''
     #get current user
     sid = session.get('sid')
@@ -231,10 +231,10 @@ def edit_tag():
         flash('Please log in to see, edit, or delete tags.')
         return redirect(url_for('home'))
     
-    action = request.forms.get('type')
+    action = request.forms.get('action')
     conn = dbi.connect()
     if action == "edit":
-        new_name = request.forms.get('action')
+        new_name = request.forms.get('new_name')
         edit_tag(conn, tag,)
     if action == "delete":
         delete_tag(conn, tag)
@@ -272,31 +272,30 @@ def file_upload():
     term = f'{semester} {year}'
     conn = dbi.connect()
     try:
-        with dbi.dict_cursor(conn) as curs:
-            if has_file:
-                original_name, stored_name = fuh.save_file(
-                    f, app.config['UPLOADS'])
+        if has_file:
+            original_name, stored_name = fuh.save_file(
+                f, app.config['UPLOADS'])
 
-            # find the course or create a new one
-            course_id = fuh.get_or_create_course(
-                curs, sid, course_number)
+        # find the course or create a new one
+        course_id = fuh.get_or_create_course(
+            conn, sid, course_number)
 
-            # record the term
-            fuh.add_course_membership(curs, sid, course_id, term)
+        # record the term
+        fuh.add_course_membership(conn, sid, course_id, term)
 
-            #item goes into the input table
-            input_id = fuh.create_item(
-                curs, sid, course_id, name, text_content)
+        #item goes into the input table
+        input_id = fuh.create_item(
+            conn, sid, course_id, name, text_content)
 
-            # uploaded file gets its own row in file_attachment
-            if has_file:
-                fuh.add_file_attachment(
-                    curs, input_id, original_name, stored_name,
-                    f.mimetype, app.config['UPLOADS'])
+        # uploaded file gets its own row in file_attachment
+        if has_file:
+            fuh.add_file_attachment(
+                conn, input_id, original_name, stored_name,
+                f.mimetype, app.config['UPLOADS'])
 
-            # link the tags to the item
-            fuh.add_tags(curs, sid, input_id, tags)
-            conn.commit()
+        # link the tags to the item
+        fuh.add_tags(conn, sid, input_id, tags)
+        conn.commit()
     except Exception:
         conn.rollback()
         conn.close()

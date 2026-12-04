@@ -26,7 +26,10 @@
             {% if tag.description %}
                 —> {{ tag.description }}
             {% endif %}
-            <input type=""
+            <p>
+                <input type="action" value="edit">
+                <input type="action" value="delete">
+            </p>
         </li>
     {% endfor %}
     </ul>
