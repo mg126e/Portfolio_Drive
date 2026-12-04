@@ -19,20 +19,37 @@
         <img src="{{ url_for('static', filename='image/pencil.svg') }}" alt="pencil to edit" width="20" height="20">
 </a>
 
-<h3>Tags({{tags | length}})</h3>
-{% for tag in tags %}
-    <div class="project">
-        <a href="{{ url_for('search', query=tag.name, query_type='tag') }}">{{ tag.name }}</a>
-        <p>{{ tag.description }}</p>
-    </div>
-{% endfor %}
+<!-- <div id="most_recent">
+    <h2>Most Recent</h2>
+    {% for recent in recents %}
+            <div class="project">
+                <a href="{{ url_for('view_input', input_id=project.course_id) }}">{{ project.title }}</a>
+                <p>{{ project.course_code }}</p>
+            </div>
+        {% endfor %}
+</div> -->
 
-<h3>Projects({{projects | length}})</h3>
-{% for project in projects %}
-    <div class="project">
-        <a href="{{ url_for('view_input', input_id=project.course_id) }}">{{ project.title }}</a>
-        <p>{{ project.course_id }}</p>
+<details class="collapsible-box">
+    <summary>Tags({{tags | length}})</summary>
+    <div id="tags" class="content">
+        {% for tag in tags %}
+            <div class="tag">
+                <a href="{{ url_for('search', query=tag.name, query_type='tag') }}">{{ tag.name }}</a>
+            </div>
+        {% endfor %}
     </div>
-{% endfor %}
+</details>
+
+<details class="collapsible-box">
+    <summary>Projects({{projects | length}})</summary>
+    <div id="projects" class="content">
+        {% for project in projects %}
+            <div class="project">
+                <a href="{{ url_for('view_input', input_id=project.course_id) }}">{{ project.title }}</a>
+                <p>{{ project.course_code }}</p>
+            </div>
+        {% endfor %}
+    </div>
+</details>
 
 {% endblock %}

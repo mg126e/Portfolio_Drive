@@ -149,3 +149,88 @@ form {
 #upload-form textarea {
     resize: vertical;
 }
+
+/* styling tags and documents on main */
+#tags{
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.tag {
+    background-color: #b2dbbf;
+    border-radius: 5px;
+    padding: 10px;
+    width: fit-content;
+    box-sizing: border-box;
+}
+
+.tag a {
+    color: #121212;
+    text-decoration: none;
+}
+
+#projects {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.project {
+    border: 1px solid #121212;
+    border-radius: 5px;
+    padding: 10px;
+    width: fit-content;
+    box-sizing: border-box;
+}
+.project a {
+    color: #121212;
+    text-decoration: none;
+}
+.project p{
+    margin: 0;
+}
+
+/* collapsing boxes for tags and documents on main */
+.collapsible-box {
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  max-width: 400px;
+  min-height: fit-content;
+  overflow: hidden;
+  margin-top: 30px;
+}
+
+.collapsible-box summary {
+  padding: 14px 16px;
+  background-color: #f4f4f4;
+  font-weight: bold;
+  font-size: 1.75em;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Custom "+" icon */
+.collapsible-box summary::after {
+  content: "+";
+  font-size: 1.5rem;
+  transition: transform 0.2s ease;
+}
+
+/* Rotate into an "×" when open */
+.collapsible-box[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.collapsible-box .content {
+  padding: 16px;
+  border-top: 1px solid #ddd;
+  background-color: #fff;
+}
+
