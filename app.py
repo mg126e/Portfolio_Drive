@@ -113,19 +113,20 @@ def editProfile():
                     flash('Profile not found.')
                     return redirect(url_for('logout'))
                 major1, major2 = majors
+                print(row)
                 return render_template('editProfile.html', page_title='Edit Profile', info=row, major1=major1, major2=major2)
     else:
         sid = session.get('sid')
         if sid is None:
             flash('Please log in to edit your profile.')
             return redirect(url_for('logout'))
-        
         major1 = request.form.get('major1')
         major2 = request.form.get('major2')
         institution = request.form.get('institution')
+        graduation_year = request.form.get('grad_year')
         with dbi.connect() as conn:
             with dbi.dict_cursor(conn) as curs:
-                eph.update_profile(conn, curs, sid, major1, major2, institution)
+                eph.update_profile(conn, curs, sid, major1, major2, institution, graduation_year)
         flash('Profile updated successfully.')
         return redirect(url_for('home'))
 

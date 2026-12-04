@@ -3,7 +3,7 @@
 def get_profile(conn, curs, sid):
     '''Gets a student majors and institution.'''
     curs.execute('''
-            SELECT major1, major2, institution
+            SELECT major1, major2, institution, graduation_year
             FROM student WHERE sid = %s''',
             [sid])
     row = curs.fetchone()
@@ -19,7 +19,7 @@ def get_profile(conn, curs, sid):
             major2 = ''
         return True, (major1, major2), row
 
-def update_profile(conn, curs, sid, major1, major2, institution):
+def update_profile(conn, curs, sid, major1, major2, institution, graduation_year):
     '''Updates a student majors and institution.'''
     if major1 == '':
         major1 = None
@@ -27,9 +27,9 @@ def update_profile(conn, curs, sid, major1, major2, institution):
         major2 = None
     curs.execute('''
             UPDATE student
-            SET major1 = %s, major2 = %s, institution = %s
+            SET major1 = %s, major2 = %s, institution = %s, graduation_year = %s
             WHERE sid = %s''',
-            [major1, major2, institution, sid])
+            [major1, major2, institution, graduation_year, sid])
     conn.commit()
 
 def get_student_info(curs, username, sid):
