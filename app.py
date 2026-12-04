@@ -13,6 +13,7 @@ import login_register_helpers as lrh # handles login and register logic
 import search as sch # handles search tag and titles
 import file_upload as fuh # handles create input and upload files
 import edit_profile as eph # handles edit profile
+import home_file_finder as hff # handles getting all of user's tags and files for home page
 
 # we need a secret_key to use flash() and sessions
 app.secret_key = secrets.token_hex()
@@ -32,8 +33,10 @@ def home():
         with dbi.connect() as conn:
             with dbi.dict_cursor(conn) as curs:
                 found, row = eph.get_student_info(curs, username, sid)
+                tags = hff.get_all_tags(curs, sid)
+                projects = hff.get_all_projects(curs, sid)
         if found:
-            return render_template('main.html', page_title='Main', username=session['username'], info=row)
+            return render_template('main.html', page_title='Main', username=session['username'], info=row, tags=tags, projects=projects)
         else:
             return redirect(url_for('logout'))
     else:
