@@ -6,16 +6,32 @@ def get_profile(conn, curs, sid):
             SELECT major1, major2, institution
             FROM student WHERE sid = %s''',
             [sid])
-    return curs.fetchone()
+    row = curs.fetchone()
+    if row is None:
+        flash('user not found')
+        return False, None, None
+    else:
+        major1 = row['major1']
+        major2 = row['major2']
+        if major1 == None or major1 == "none":
+            major1 = ''
+        if major2 is None or major2 == "none":
+            major2 = ''
+        return True, (major1, major2), row
 
 def update_profile(conn, curs, sid, major1, major2, institution):
     '''Updates a student majors and institution.'''
+    if major1 == '':
+        major1 = None
+    if major2 == '':
+        major2 = None
     curs.execute('''
             UPDATE student
             SET major1 = %s, major2 = %s, institution = %s
             WHERE sid = %s''',
             [major1, major2, institution, sid])
     conn.commit()
+    flash('Profile updated successfully.')
 
 def get_student_info(curs, username, sid):
     sql = '''SELECT username, email, institution, graduation_year, major1, major2 FROM student WHERE sid = %s'''

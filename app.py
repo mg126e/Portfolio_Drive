@@ -108,36 +108,24 @@ def editProfile():
         sid = session.get('sid')
         with dbi.connect() as conn:
             with dbi.dict_cursor(conn) as curs:
-                row = eph.get_profile(conn, curs, sid)
-                if row is None:
-                    flash('user not found')
+                profile_exist, majors, row = eph.get_profile(conn, curs, sid)
+                if not profile_exist:
+                    flash('Profile not found.')
                     return redirect(url_for('logout'))
-                else:
-                    major1 = row['major1']
-                    major2 = row['major2']
-                    if major1 == None or major1 == "none":
-                        major1 = ''
-                    if major2 is None or major2 == "none":
-                        major2 = ''
-                    return render_template('editProfile.html',
-                        page_title='Edit Profile', info=row,
-                        major1=major1, major2=major2)
+                major1, major2 = majors
+                return render_template('editProfile.html', page_title='Edit Profile', info=row, major1=major1, major2=major2)
     else:
         sid = session.get('sid')
         if sid is None:
             flash('Please log in to edit your profile.')
             return redirect(url_for('logout'))
+        
         major1 = request.form.get('major1')
         major2 = request.form.get('major2')
-        if major1 == '':
-            major1 = None
-        if major2 == '':
-            major2 = None
         institution = request.form.get('institution')
         with dbi.connect() as conn:
             with dbi.dict_cursor(conn) as curs:
                 eph.update_profile(conn, curs, sid, major1, major2, institution)
-        flash('Profile updated successfully.')
         return redirect(url_for('home'))
 
 
