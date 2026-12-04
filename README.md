@@ -10,7 +10,7 @@ The packages in 'requirements.txt'
 
 Setup:
 1. get the code and go into the porject folder:
-git clone git@github.com:mg126e/Portfolio_Drive.git # I'm not sure if this is right?
+git clone git@github.com:mg126e/Portfolio_Drive.git 
 cd Portfolio_Drive
 2. activate the virtual environment
 source <path-to-your-cs304-venv>/bin/activate  
