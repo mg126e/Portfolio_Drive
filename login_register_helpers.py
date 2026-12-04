@@ -41,29 +41,23 @@ def login_helper(email, passwd, curs, conn):
     row = curs.fetchone()
     if row is None:
         # Same response as wrong password
-        flash('login incorrect. Try again or register')
         return False
     stored = row['password_hash']
     username = row['username']
     print('ATTEMPT LOGIN', username)
     okay, new_hash = verify_password(passwd, stored)
     if okay:
-        print('they match!')
-        flash('successfully logged in as '+username)
         session['username'] = username
         session['sid'] = row['sid']
-        session['logged_in'] = True
-        session['visits'] = 1
-    if new_hash is not None:
-        curs.execute(
-            'update student set password_hash = %s where sid = %s',
-            [new_hash, row['sid']]
-        )
-        conn.commit()
-         # all done; go to user's page
+        if new_hash is not None:
+            curs.execute(
+                'update student set password_hash = %s where sid = %s',
+                [new_hash, row['sid']]
+            )
+            conn.commit()
+            # all done; go to user's page
         return True
     else:
-        flash('login incorrect. Try again or register')
         return False
 
 def register_helper(email, username, password1, password2, conn, curs):
@@ -85,6 +79,4 @@ def register_helper(email, username, password1, password2, conn, curs):
     sid = curs.lastrowid
     session['username'] = username
     session['sid'] = sid
-    session['logged_in'] = True
-    session['visits'] = 1
     return True

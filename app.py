@@ -29,19 +29,13 @@ def home():
     if 'username' in session:
         username = session['username']
         sid = session['sid']
-        sql = '''SELECT username, email, instatution, graduation_year, major1, major2 FROM student WHERE sid = %s'''
         with dbi.connect() as conn:
             with dbi.dict_cursor(conn) as curs:
-                curs.execute(sql, [sid])
-                row = curs.fetchone()
-                if row is None:
-                    flash('user not found')
-                    return redirect(url_for('logout'))
-                else:
-                    return render_template('main.html', 
-                        page_title='Main', 
-                        username=session['username'], 
-                        info=row)
+                found, row = eph.get_student_info(curs, username, sid)
+        if found:
+            return render_template('main.html', page_title='Main', username=session['username'], info=row)
+        else:
+            return redirect(url_for('logout'))
     else:
         return render_template('login.html', page_title='Login')
 
@@ -55,14 +49,19 @@ def login():
     if request.method == 'GET':
         return render_template('login.html', page_title='Login')
     else:
-        if request.form.get('email') != '' and request.form.get('password') != '':
-            if lrh.login_helper(request.form.get('email'),
-                with dbi.connect() as conn:
+        email = request.form.get('email')
+        password = request.form.get('password')
+        if email != '' and password != '':
+            with dbi.connect() as conn:
                     with dbi.dict_cursor(conn) as curs: 
-                        request.form.get('password'), curs, conn):
-                        return redirect(url_for('home'))
-            else:
-                return redirect(url_for('login'))
+                        login_correct = lrh.login_helper(email, password, curs, conn)
+                        if login_correct:
+                            username = session['username']
+                            flash('successfully logged in as '+username)
+                            return redirect(url_for('home'))
+                        else:
+                            flash('login or password incorrect. Try again or register', 'error')
+                            return redirect(url_for('login'))
         else:
             flash('enter all fields', 'error')
             return redirect(url_for('login'))
@@ -75,18 +74,20 @@ def register():
     if request.method == 'GET':
         return render_template('register.html', page_title='Register')
     else:
-        if (request.form.get('email') != ''and request.form.get('password1') != ''
-        and request.form.get('password2') != ''):
-            if password1 := request.form.get('password1') != request.form.get('password2'):
+        email = request.form.get('email')
+        password1 = request.form.get('password1')
+        password2 = request.form.get('password2')
+        if email != '' and password1 != '' and password2 != '':
+            if password1 != password2:
                 flash('passwords do not match', 'error')
                 return redirect(url_for('register'))
             else:
-                if lrh.register_helper(
-                    request.form.get('email'), request.form.get('username'), 
-                    request.form.get('password1'), request.form.get('password2'), conn, curs):
-                    return redirect(url_for('home'))
-                else:
-                    return redirect(url_for('register'))
+                with dbi.connect() as conn:
+                    with dbi.dict_cursor(conn) as curs:
+                        if lrh.register_helper(email, request.form.get('username'), password1, password2, conn, curs):
+                            return redirect(url_for('home'))
+                        else:
+                            return redirect(url_for('register'))
         else:
             flash('enter all fields', 'error')
             return redirect(url_for('register'))
@@ -106,20 +107,21 @@ def editProfile():
     if request.method == 'GET':
         sid = session.get('sid')
         with dbi.connect() as conn:
-            row = eph.get_profile(conn, sid)
-            if row is None:
-                flash('user not found')
-                return redirect(url_for('logout'))
-            else:
-                major1 = row['major1']
-                major2 = row['major2']
-                if major1 == None or major1 == "none":
-                    major1 = ''
-                if major2 is None or major2 == "none":
-                    major2 = ''
-                return render_template('editProfile.html',
-                    page_title='Edit Profile', info=row,
-                    major1=major1, major2=major2)
+            with dbi.dict_cursor(conn) as curs:
+                row = eph.get_profile(conn, curs, sid)
+                if row is None:
+                    flash('user not found')
+                    return redirect(url_for('logout'))
+                else:
+                    major1 = row['major1']
+                    major2 = row['major2']
+                    if major1 == None or major1 == "none":
+                        major1 = ''
+                    if major2 is None or major2 == "none":
+                        major2 = ''
+                    return render_template('editProfile.html',
+                        page_title='Edit Profile', info=row,
+                        major1=major1, major2=major2)
     else:
         sid = session.get('sid')
         if sid is None:
@@ -133,10 +135,10 @@ def editProfile():
             major2 = None
         institution = request.form.get('institution')
         with dbi.connect() as conn:
-            eph.update_profile(conn, sid, major1, major2, institution)
-            conn.commit()
-            flash('Profile updated successfully.')
-            return redirect(url_for('home'))
+            with dbi.dict_cursor(conn) as curs:
+                eph.update_profile(conn, curs, sid, major1, major2, institution)
+        flash('Profile updated successfully.')
+        return redirect(url_for('home'))
 
 
 @app.route('/query/')

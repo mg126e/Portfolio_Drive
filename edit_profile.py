@@ -1,20 +1,30 @@
 '''helper functions for editing profiles '''
-import cs304dbi as dbi
 
-def get_profile(conn, sid):
+def get_profile(conn, curs, sid):
     '''Gets a student majors and institution.'''
-    with dbi.dict_cursor(conn) as curs:
-        curs.execute('''
+    curs.execute('''
             SELECT major1, major2, institution
             FROM student WHERE sid = %s''',
             [sid])
-        return curs.fetchone()
+    return curs.fetchone()
 
-def update_profile(conn, sid, major1, major2, institution):
+def update_profile(conn, curs, sid, major1, major2, institution):
     '''Updates a student majors and institution.'''
-    with dbi.cursor(conn) as curs:
-        curs.execute('''
+    curs.execute('''
             UPDATE student
             SET major1 = %s, major2 = %s, institution = %s
             WHERE sid = %s''',
             [major1, major2, institution, sid])
+    conn.commit()
+
+def get_student_info(curs, username, sid):
+    sql = '''SELECT username, email, institution, graduation_year, major1, major2 FROM student WHERE sid = %s'''
+    curs.execute(sql, [sid])
+    row = curs.fetchone()
+    # to ensure sql error is handled if sid is not valid
+    if row is None:
+        flash('user not found')
+        return (False, None)
+    else:
+        return (True, row)
+        
