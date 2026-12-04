@@ -35,8 +35,9 @@ def home():
                 found, row = eph.get_student_info(curs, username, sid)
                 tags = hff.get_all_tags(curs, sid)
                 projects = hff.get_all_projects(curs, sid)
+                recents = hff.get_recent_projects(curs, sid)
         if found:
-            return render_template('main.html', page_title='Main', username=session['username'], info=row, tags=tags, projects=projects)
+            return render_template('main.html', page_title='Main', username=session['username'], info=row, tags=tags, projects=projects, recents=recents)
         else:
             return redirect(url_for('logout'))
     else:
