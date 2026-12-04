@@ -31,7 +31,6 @@ def update_profile(conn, curs, sid, major1, major2, institution):
             WHERE sid = %s''',
             [major1, major2, institution, sid])
     conn.commit()
-    flash('Profile updated successfully.')
 
 def get_student_info(curs, username, sid):
     sql = '''SELECT username, email, institution, graduation_year, major1, major2 FROM student WHERE sid = %s'''

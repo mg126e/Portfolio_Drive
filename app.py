@@ -126,6 +126,7 @@ def editProfile():
         with dbi.connect() as conn:
             with dbi.dict_cursor(conn) as curs:
                 eph.update_profile(conn, curs, sid, major1, major2, institution)
+        flash('Profile updated successfully.')
         return redirect(url_for('home'))
 
 
