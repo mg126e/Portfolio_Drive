@@ -17,6 +17,43 @@
 
 <a href="{{ url_for('editProfile') }}">
         <img src="{{ url_for('static', filename='image/pencil.svg') }}" alt="pencil to edit" width="20" height="20">
-    </a>
+</a>
+
+{% if recents | length > 0 %}
+<div id="most_recent_box">
+    <h2>Most Recent</h2>
+    <div id="most_recent">
+        {% for recent in recents %}
+            <div class="recent">
+                <a href="{{ url_for('view_input', input_id=recent.course_id) }}">{{ recent.title }}</a>
+                <p>{{ recent.course_code }}</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<details class="collapsible-box">
+    <summary>Tags({{tags | length}})</summary>
+    <div id="tags" class="content">
+        {% for tag in tags %}
+            <div class="tag">
+                <a href="{{ url_for('search', query=tag.name, query_type='tag') }}">{{ tag.name }}</a>
+            </div>
+        {% endfor %}
+    </div>
+</details>
+
+<details class="collapsible-box">
+    <summary>Projects({{projects | length}})</summary>
+    <div id="projects" class="content">
+        {% for project in projects %}
+            <div class="project">
+                <a href="{{ url_for('view_input', input_id=project.course_id) }}">{{ project.title }}</a>
+                <p>{{ project.course_code }}</p>
+            </div>
+        {% endfor %}
+    </div>
+</details>
 
 {% endblock %}

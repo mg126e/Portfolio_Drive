@@ -4,14 +4,17 @@
     <h1>Edit Profile</h1>
     
     <form method="POST" action="{{ url_for('editProfile') }}">
-        <label for="institution">Institution:</label>
-        <input type="text" id="institution" name="institution" value="{{ info.institution }}"><br><br>
+        <label for="institution">Institution:
+        <input type="text" id="institution" name="institution" value="{{ info.institution }}"></label><br>
         
-        <label for="major1">Major 1:</label>
-        <input type="text" id="major1" name="major1" value="{{ major1 }}"><br><br>
+        <label for="major1">Major 1:
+        <input type="text" id="major1" name="major1" value="{{ major1 }}"></label><br>
         
-        <label for="major2">Major 2:</label>
-        <input type="text" id="major2" name="major2" value="{{ major2 }}"><br><br>
+        <label for="major2">Major 2:
+        <input type="text" id="major2" name="major2" value="{{ major2 }}"></label><br>
+
+        <label for="grad_year">Graduation Year:
+        <input type="text" id="grad_year" name="grad_year" value="{{ info.graduation_year }}"></label><br>
         
         <input type="submit" value="Save Changes">
     </form>

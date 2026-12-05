@@ -20,6 +20,8 @@ import edit_profile as eph # handles edit profile
 import search as sch # handles search tag and titles
 import file_upload as fuh # handles create input and upload files
 import file_download as fdh #handles download files
+import edit_profile as eph # handles edit profile
+import home_file_finder as hff # handles getting all of user's tags and files for home page
 import tag as tgh # handles edit and delete tags
 
 # we need a secret_key to use flash() and sessions
@@ -41,19 +43,16 @@ def home():
     if 'username' in session:
         username = session['username']
         sid = session['sid']
-        sql = '''SELECT username, email, instatution, graduation_year, major1, major2 FROM student WHERE sid = %s'''
         with dbi.connect() as conn:
             with dbi.dict_cursor(conn) as curs:
-                curs.execute(sql, [sid])
-                row = curs.fetchone()
-                if row is None:
-                    flash('user not found')
-                    return redirect(url_for('logout'))
-                else:
-                    return render_template('main.html', 
-                        page_title='Main', 
-                        username=session['username'], 
-                        info=row)
+                found, row = eph.get_student_info(curs, username, sid)
+                tags = hff.get_all_tags(curs, sid)
+                projects = hff.get_all_projects(curs, sid)
+                recents = hff.get_recent_projects(curs, sid)
+        if found:
+            return render_template('main.html', page_title='Main', username=session['username'], info=row, tags=tags, projects=projects, recents=recents)
+        else:
+            return redirect(url_for('logout'))
     else:
         return render_template('login.html', page_title='Login')
 
@@ -68,15 +67,19 @@ def login():
     if request.method == 'GET':
         return render_template('login.html', page_title='Login')
     else:
-        if request.form.get('email') != '' and request.form.get('password') != '':
+        email = request.form.get('email')
+        password = request.form.get('password')
+        if email != '' and password != '':
             with dbi.connect() as conn:
-                logged_in = lrh.login_helper(
-                    request.form.get('email'),
-                    request.form.get('password'),
-                    conn)
-            if logged_in:
-                return redirect(url_for('home'))
-            return redirect(url_for('login'))
+                    with dbi.dict_cursor(conn) as curs: 
+                        login_correct = lrh.login_helper(email, password, curs, conn)
+                        if login_correct:
+                            username = session['username']
+                            flash('successfully logged in as '+username)
+                            return redirect(url_for('home'))
+                        else:
+                            flash('login or password incorrect. Try again or register', 'error')
+                            return redirect(url_for('login'))
         else:
             flash('enter all fields', 'error')
             return redirect(url_for('login'))
@@ -89,21 +92,20 @@ def register():
     if request.method == 'GET':
         return render_template('register.html', page_title='Register')
     else:
-        if (request.form.get('email') != ''and request.form.get('password1') != '' and request.form.get('password2') != ''):
-            if password1 := request.form.get('password1') != request.form.get('password2'):
+        email = request.form.get('email')
+        password1 = request.form.get('password1')
+        password2 = request.form.get('password2')
+        if email != '' and password1 != '' and password2 != '':
+            if password1 != password2:
                 flash('passwords do not match', 'error')
                 return redirect(url_for('register'))
             else:
                 with dbi.connect() as conn:
-                    registered = lrh.register_helper(
-                        request.form.get('email'),
-                        request.form.get('username'),
-                        request.form.get('password1'),
-                        request.form.get('password2'),
-                        conn)
-                if registered:
-                    return redirect(url_for('home'))
-                return redirect(url_for('register'))
+                    with dbi.dict_cursor(conn) as curs:
+                        if lrh.register_helper(email, request.form.get('username'), password1, password2, conn, curs):
+                            return redirect(url_for('home'))
+                        else:
+                            return redirect(url_for('register'))
         else:
             flash('enter all fields', 'error')
             return redirect(url_for('register'))
@@ -124,33 +126,24 @@ def editProfile():
 
     if request.method == 'GET':
         with dbi.connect() as conn:
-            row = eph.get_profile(conn, sid)
-            if row is None:
-                flash('user not found')
-                return redirect(url_for('logout'))
-            else:
-                major1 = row['major1']
-                major2 = row['major2']
-                if major1 == None or major1 == "none":
-                    major1 = ''
-                if major2 is None or major2 == "none":
-                    major2 = ''
-                return render_template('editProfile.html',
-                    page_title='Edit Profile', info=row,
-                    major1=major1, major2=major2)
+            with dbi.dict_cursor(conn) as curs:
+                profile_exist, majors, row = eph.get_profile(conn, curs, sid)
+                if not profile_exist:
+                    flash('Profile not found.')
+                    return redirect(url_for('logout'))
+                major1, major2 = majors
+                print(row)
+                return render_template('editProfile.html', page_title='Edit Profile', info=row, major1=major1, major2=major2)
     else:
         major1 = request.form.get('major1')
         major2 = request.form.get('major2')
-        if major1 == '':
-            major1 = None
-        if major2 == '':
-            major2 = None
         institution = request.form.get('institution')
+        graduation_year = request.form.get('grad_year')
         with dbi.connect() as conn:
-            eph.update_profile(conn, sid, major1, major2, institution)
-            conn.commit()
-            flash('Profile updated successfully.')
-            return redirect(url_for('home'))
+            with dbi.dict_cursor(conn) as curs:
+                eph.update_profile(conn, curs, sid, major1, major2, institution, graduation_year)
+        flash('Profile updated successfully.')
+        return redirect(url_for('home'))
 
 @app.route('/query/')
 def search():

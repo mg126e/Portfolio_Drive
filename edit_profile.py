@@ -1,20 +1,45 @@
 '''helper functions for editing profiles '''
-import cs304dbi as dbi
 
-def get_profile(conn, sid):
+def get_profile(conn, curs, sid):
     '''Gets a student majors and institution.'''
-    with dbi.dict_cursor(conn) as curs:
-        curs.execute('''
-            SELECT major1, major2, institution
+    curs.execute('''
+            SELECT major1, major2, institution, graduation_year
             FROM student WHERE sid = %s''',
             [sid])
-        return curs.fetchone()
+    row = curs.fetchone()
+    if row is None:
+        flash('user not found')
+        return False, None, None
+    else:
+        major1 = row['major1']
+        major2 = row['major2']
+        if major1 == None or major1 == "none":
+            major1 = ''
+        if major2 is None or major2 == "none":
+            major2 = ''
+        return True, (major1, major2), row
 
-def update_profile(conn, sid, major1, major2, institution):
+def update_profile(conn, curs, sid, major1, major2, institution, graduation_year):
     '''Updates a student majors and institution.'''
-    with dbi.cursor(conn) as curs:
-        curs.execute('''
+    if major1 == '':
+        major1 = None
+    if major2 == '':
+        major2 = None
+    curs.execute('''
             UPDATE student
-            SET major1 = %s, major2 = %s, institution = %s
+            SET major1 = %s, major2 = %s, institution = %s, graduation_year = %s
             WHERE sid = %s''',
-            [major1, major2, institution, sid])
+            [major1, major2, institution, graduation_year, sid])
+    conn.commit()
+
+def get_student_info(curs, username, sid):
+    sql = '''SELECT username, email, institution, graduation_year, major1, major2 FROM student WHERE sid = %s'''
+    curs.execute(sql, [sid])
+    row = curs.fetchone()
+    # to ensure sql error is handled if sid is not valid
+    if row is None:
+        flash('user not found')
+        return (False, None)
+    else:
+        return (True, row)
+        

@@ -11,9 +11,12 @@
 */
 
 HTML {
-    --color-header: #121212;  /* for H1-H6 and nav buttons. */
-    --color-alert: #b51963;   /* for flashed messages and such. */
-    --color-nav-fg: white;    /* foreground color of nav text. */
+    --color-header: #121212;
+    /* for H1-H6 and nav buttons. */
+    --color-alert: #b51963;
+    /* for flashed messages and such. */
+    --color-nav-fg: white;
+    /* foreground color of nav text. */
     --font-family: monospace;
     --nav-color: #DFDFDF;
     font-family: var(--font-family)
@@ -27,7 +30,12 @@ HTML {
 }
 
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
     color: var(--color-header);
     font-size: 2em;
 }
@@ -37,38 +45,38 @@ h1 {
 }
 
 nav {
- width: 100%;
- display: flex;
- border-bottom: 2px solid  var(--nav-color);
- justify-content: flex-start;
- align-items: center;
- 
+    width: 100%;
+    display: flex;
+    border-bottom: 2px solid var(--nav-color);
+    justify-content: flex-start;
+    align-items: center;
+
 }
 
-nav > ul {
- display: flex;
- flex-direction: row;
- gap: 15px;
- margin: 0px;
- padding: 0px;
- list-style-type: none;
- padding: 10px;
- border-radius: 5px;
+nav>ul {
+    display: flex;
+    flex-direction: row;
+    gap: 15px;
+    margin: 0px;
+    padding: 0px;
+    list-style-type: none;
+    padding: 10px;
+    border-radius: 5px;
 }
 
-nav > ul > li {
+nav>ul>li {
     display: flex;
     align-items: center;
     flex: 0 0 auto;
     background-color: var(--color-header);
-    width: fit-content; 
+    width: fit-content;
     height: 3em;
     padding: 0px 15px;
     border-radius: 10px;
     background-color: var(--nav-color);
 }
 
-nav a{
+nav a {
     text-align: center;
     text-decoration: none;
     color: var(--color-header);
@@ -76,10 +84,11 @@ nav a{
     font-size: 1.25rem;
 }
 
-nav li:hover, nav li:focus-within {
+nav li:hover,
+nav li:focus-within {
     background-color: var(--color-header);
 
-    > a {
+    >a {
         color: var(--color-nav-fg);
     }
 }
@@ -109,6 +118,7 @@ form input[type="submit"] {
 form {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     gap: 10px;
     width: fit-content;
     margin: 0 auto;
@@ -131,12 +141,15 @@ form {
     gap: 20px;
     border-radius: 12px;
 }
+
 #upload-form p {
     margin: 0;
 }
+
 #upload-form label {
     display: block;
 }
+
 #upload-form input:not([type="submit"]):not([type="file"]),
 #upload-form select,
 #upload-form textarea {
@@ -145,6 +158,137 @@ form {
     border-radius: 5px;
     font: inherit;
 }
+
 #upload-form textarea {
     resize: vertical;
+}
+
+/* stylling most recent projects on main */
+#most_recent_box {
+    margin-top: 25px;
+    background-color: #b2dbbfd7;
+    border-radius: 5px;
+    padding: 10px;
+    width: fit-content;
+    box-sizing: border-box;
+}
+
+#most_recent_box h2 {
+    margin-top: 0;
+}
+
+#most_recent {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.recent {
+    border: 1px solid #121212;
+    border-radius: 5px;
+    padding: 10px;
+    width: fit-content;
+    box-sizing: border-box;
+}
+
+.recent:hover,
+.recent:focus-within {
+    background-color: #f4f4f4;
+}
+
+.recent a {
+    color: #121212;
+    text-decoration: none;
+}
+
+.recent p {
+    margin: 0;
+}
+
+/* styling tags and documents on main */
+#tags {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.tag {
+    background-color: #b2dbbf;
+    border-radius: 5px;
+    padding: 10px;
+    width: fit-content;
+    box-sizing: border-box;
+}
+
+.tag a {
+    color: #121212;
+    text-decoration: none;
+}
+
+#projects {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.project {
+    border: 1px solid #121212;
+    border-radius: 5px;
+    padding: 10px;
+    width: fit-content;
+    box-sizing: border-box;
+}
+
+.project a {
+    color: #121212;
+    text-decoration: none;
+}
+
+.project p {
+    margin: 0;
+}
+
+/* collapsing boxes for tags and documents on main */
+.collapsible-box {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    max-width: 400px;
+    min-height: fit-content;
+    overflow: hidden;
+    margin-top: 25px;
+}
+
+.collapsible-box summary {
+    padding: 14px 16px;
+    background-color: #f4f4f4;
+    font-weight: bold;
+    font-size: 1.75em;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* Custom "+" icon */
+.collapsible-box summary::after {
+    content: "+";
+    font-size: 1.5rem;
+    transition: transform 0.2s ease;
+}
+
+/* Rotate into an "×" when open */
+.collapsible-box[open] summary::after {
+    transform: rotate(45deg);
+}
+
+.collapsible-box .content {
+    padding: 16px;
+    border-top: 1px solid #ddd;
+    background-color: #fff;
 }
