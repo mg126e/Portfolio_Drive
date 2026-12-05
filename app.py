@@ -1,4 +1,9 @@
-''' This implements item creation and searching '''
+''' 
+This is the main app.py file that implements our flask app.
+
+Provides routes for user accounts, profile editing, searching and viewing
+items, downloading attachments, and creating items with tags and files.
+'''
 
 from flask import (Flask, render_template, make_response, url_for, request,
                    redirect, flash, session, send_from_directory, jsonify)
@@ -15,6 +20,7 @@ import edit_profile as eph # handles edit profile
 import search as sch # handles search tag and titles
 import file_upload as fuh # handles create input and upload files
 import file_download as fdh #handles download files
+import tag as tgh # handles edit and delete tags
 
 # we need a secret_key to use flash() and sessions
 app.secret_key = secrets.token_hex()
@@ -27,7 +33,11 @@ app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16 MB limit
 
 @app.route('/')
 def home():
-    '''Displays the home page when user logs in, otherwise displays the login page.'''
+    '''Displays the home page when user logs in, otherwise displays the login page.
+
+    For a logged-in user, retrieves their profile information and renders
+    main.html.
+    '''
     if 'username' in session:
         username = session['username']
         sid = session['sid']
@@ -49,7 +59,7 @@ def home():
 
 @app.route('/about/')
 def about():
-    '''Desplays the about page. Render template when returned'''
+    '''Display the PortfolioDrive about page.'''
     return render_template('about.html', page_title='About Page')
 
 @app.route('/login/', methods=['POST', 'GET'])
@@ -106,7 +116,7 @@ def logout():
 
 @app.route('/home/editProfile/', methods=['POST', 'GET'])
 def editProfile():
-    '''Edit the profile info'''
+    '''Display or save the logged-in user's profile.'''
     sid = session.get('sid')
     if sid is None:
         flash('Please log in to search tags.')
@@ -144,9 +154,7 @@ def editProfile():
 
 @app.route('/query/')
 def search():
-    '''Search for a given tag or title and display all results.
-    ***This function ONLY handles search tags and input titles owned by the 
-    logged-in user for this phase'''
+    '''Search the logged-in user's items by tag or title, and display all results.'''
     #get current user
     sid = session.get('sid')
     if sid is None:
@@ -180,7 +188,8 @@ def search():
 
 @app.route('/view_input/<input_id>')
 def view_input(input_id):
-    '''Display a specified user input with the tags and file attachments if any'''
+    '''Display an input with the tags and file attachments(if any) owned by the logged-in user.
+    Returns a 404 response if the item is not found or is not owned by the logged-in user.'''
     sid = session.get('sid')
     if sid is None:
         flash('Please log in to view inputs.')
@@ -204,6 +213,8 @@ def view_input(input_id):
 
 @app.route('/downlaod_file/<file_id>')
 def download_file(file_id):
+    '''Send an attachment owned by the logged-in user
+    Returns a 404 response if the file is not found or the user cannot access it.'''
     sid = session.get('sid')
     if sid is None:
         flash('Please log in to view this file.')
@@ -233,11 +244,26 @@ def edit_tag(tag_id):
     
     action = request.forms.get('action')
     conn = dbi.connect()
+    new_name = request.forms.get('new_name')
+    tgh.edit_tag(conn, tag,)
+
+
+@app.route('/view_input/delete_tag/<tag_id>', methods=['POST'])
+def delete_tag(tag_id):
+    '''Edit tag's name or description, or delete it'''
+    #get current user
+    sid = session.get('sid')
+    if sid is None:
+        flash('Please log in to see, edit, or delete tags.')
+        return redirect(url_for('home'))
+    
+    action = request.forms.get('action')
+    conn = dbi.connect()
     if action == "edit":
         new_name = request.forms.get('new_name')
-        edit_tag(conn, tag,)
+        tgh.edit_tag(conn, tag,)
     if action == "delete":
-        delete_tag(conn, tag)
+        tgh.delete_tag(conn, tag)
 
 
 @app.route('/upload/', methods=['POST', 'GET'])

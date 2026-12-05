@@ -28,7 +28,10 @@
             {% endif %}
             <p>
                 <input type="action" value="edit">
+                "{{ url_for('edit_tag', file_id=file.file_id) }}"
+
                 <input type="action" value="delete">
+                "{{ url_for('delete_tag, file_id=file.file_id) }}"
             </p>
         </li>
     {% endfor %}
