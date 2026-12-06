@@ -310,9 +310,20 @@ def file_upload():
     name = request.form['name']
     # Get text content, default to empty string if not provided
     text_content = request.form.get('text_content', '')
-    # Get tags, default to empty string if not provided, split by commas, strip whitespace, convert to lowercase, and sort
-    tags = sorted({t.strip().lower()
-        for t in request.form.get('tags', '').split(',') if t.strip()})
+
+    term = f'{semester} {year}'
+    # Get tags, default to empty string if not provided, split by commas, strip whitespace, convert to lowercase
+    # We are keeping the tags as a set because sets hold each value at most once, making duplicates impossible.
+    tag_set = {t.strip().lower()
+        for t in request.form.get('tags', '').split(',') if t.strip()}
+    # semester and year automatically become a tag, like "fall 2026"
+    if semester != 'None':
+        tag_set.add(term.lower())
+    else:
+        tag_set.add(str(year)) # if no semester is given, just tag the year
+    # Convert the set of tags into a sorted list, to save the tags in alphabetical order
+    tags = sorted(tag_set)
+    
     
     f = request.files.get('file') 
     has_file = f is not None and f.filename != ''
@@ -320,7 +331,7 @@ def file_upload():
         flash('Upload a file or paste some text.', 'error')
         return redirect(url_for('file_upload'))
 
-    term = f'{semester} {year}'
+    
     conn = dbi.connect()
     try:
         if has_file:
