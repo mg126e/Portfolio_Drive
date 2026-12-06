@@ -204,7 +204,7 @@ def view_input(input_id):
         page_title='View Item')
 
 
-@app.route('/downlaod_file/<file_id>')
+@app.route('/downlaod_file/<int:file_id>')
 def download_file(file_id):
     '''Send an attachment owned by the logged-in user
     Returns a 404 response if the file is not found or the user cannot access it.'''
@@ -222,7 +222,7 @@ def download_file(file_id):
     return send_from_directory(
         app.config['UPLOADS'],
         file['storage_key'],
-        mimetype=file['content_type'],
+        type=file['content_type'],
         download_name=file['original_filename']
     )
 

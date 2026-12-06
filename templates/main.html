@@ -25,7 +25,7 @@
     <div id="most_recent">
         {% for recent in recents %}
             <div class="recent">
-                <a href="{{ url_for('view_input', input_id=recent.course_id) }}">{{ recent.title }}</a>
+                <a href="{{ url_for('view_input', input_id=recent.input_id) }}">{{ recent.title }}</a>
                 <p>{{ recent.course_code }}</p>
             </div>
         {% endfor %}
@@ -49,7 +49,7 @@
     <div id="projects" class="content">
         {% for project in projects %}
             <div class="project">
-                <a href="{{ url_for('view_input', input_id=project.course_id) }}">{{ project.title }}</a>
+                <a href="{{ url_for('view_input', input_id=project.input_id) }}">{{ project.title }}</a>
                 <p>{{ project.course_code }}</p>
             </div>
         {% endfor %}
