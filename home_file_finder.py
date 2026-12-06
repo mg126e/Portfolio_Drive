@@ -1,8 +1,10 @@
+'''Helpers for retrieving a user's projects and tags for the home page.'''
+
 def get_all_projects(curs, sid):
     '''Gets all projects from the database for user.
     Returns the input title, course code'''
     curs.execute('''
-        SELECT input.title, course.course_code
+        SELECT input.input_id, input.title, course.course_code
         FROM input
         LEFT JOIN course USING (course_id)
         WHERE input.sid = %s

@@ -32,7 +32,8 @@ def update_profile(conn, curs, sid, major1, major2, institution, graduation_year
             [major1, major2, institution, graduation_year, sid])
     conn.commit()
 
-def get_student_info(curs, username, sid):
+def get_student_info(curs, sid):
+    '''Given a student id, get the student object'''
     sql = '''SELECT username, email, institution, graduation_year, major1, major2 FROM student WHERE sid = %s'''
     curs.execute(sql, [sid])
     row = curs.fetchone()

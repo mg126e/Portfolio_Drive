@@ -6,7 +6,8 @@ from werkzeug.utils import secure_filename
 import cs304dbi as dbi
 
 def save_file(f, upload_folder):
-    '''Save a file and return its original and stored filenames.'''
+    '''Save an uploaded file using a generated name.
+    Returns a tuple of its original and stored filenames.'''
     original_name = secure_filename(f.filename)
     # random stored name so that two items with the same file name don't collide
     stored_name = secrets.token_hex(8) + os.path.splitext(original_name)[1].lower()
@@ -16,41 +17,40 @@ def save_file(f, upload_folder):
     return original_name, stored_name
 
 def get_or_create_course(conn, sid, course_number):
-    '''Finds the course at the student's institution or creates it.'''
+    '''Finds the course at the student's institution or creates it.
+    Returns the found or created course id.
+    *Caller expected to commit().'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('select institution from student where sid = %s', [sid])
-        institution = curs.fetchone()['institution']
+        student = curs.fetchone()
+        if student is None:
+            raise ValueError('Student does not exist')
+
+        institution = student['institution']
         course_code = course_number.strip().upper()
 
-        curs.execute('''select course_id from course
-            where institution = %s and course_code = %s''',
-            [institution, course_code])
-        row = curs.fetchone()
+        # Solved thread safe problem using Insert ... on duplicate key update
+        curs.execute('''
+            insert into course (course_code, course_name, institution)
+            values (%s, %s, %s)
+            on duplicate key update course_id = LAST_INSERT_ID(course_id)''',
+            [course_code, course_code, institution])
 
-        if row:
-            course_id = row['course_id']
-        else:
-            # needs to be thread-safe
-            # the form has no course name field so the code is used as the name
-            curs.execute('''insert into course(course_code, course_name, institution)
-                values (%s, %s, %s)''',
-                [course_code, course_code, institution])
-            course_id = curs.lastrowid
-
-        return course_id
+        return curs.lastrowid
 
 def add_course_membership(conn, sid, course_id, term):
-    '''Records a student's course and term.'''
+    '''Records a student's course and term. 
+    *Caller expected to commit().'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
             insert into course_membership(sid, course_id, role, term)
             values (%s, %s, 'student', %s)
             on duplicate key update membership_id = membership_id''',
             [sid, course_id, term])
-    return
 
 def create_item(conn, sid, course_id, name, text_content):
-    '''Adds the item to the input table and returns its id.'''
+    '''Creates an input object for a student.
+    *Caller expected to commit().'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
             insert into input(sid, course_id, title, document, created_at, updated_at)
@@ -60,17 +60,21 @@ def create_item(conn, sid, course_id, name, text_content):
 
 def add_file_attachment(
     conn, input_id, original_name, stored_name, content_type, upload_folder):
-    '''Adds the uploaded file's information to file_attachment.'''
+    '''Saves the uploaded file's information to file_attachment. Returns nothing.
+    *Caller expected to commit().'''
 
     file_size = os.path.getsize(os.path.join(upload_folder, stored_name))
     with dbi.dict_cursor(conn) as curs:
-        curs.execute('''insert into file_attachment(input_id, original_filename, storage_key, content_type, file_size, time_uploaded)
+        curs.execute('''
+            insert into file_attachment(input_id, original_filename, storage_key, content_type, file_size, time_uploaded)
             values (%s, %s, %s, %s, %s, now())''',
             [input_id, original_name[:100], stored_name, content_type, file_size])
     return
 
 def add_tags(conn, sid, input_id, tags):
-    '''Finds or creates tags and links them to the item.'''
+    '''Finds or creates the student's tags and link them to an input. 
+    Each tag is linked to the input through input_to_tag.
+    *Caller expected to commit().'''
     with dbi.dict_cursor(conn) as curs:
         for tag in tags:
             curs.execute('select tag_id from tag where sid = %s and name = %s',

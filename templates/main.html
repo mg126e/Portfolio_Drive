@@ -25,8 +25,10 @@
     <div id="most_recent">
         {% for recent in recents %}
             <div class="recent">
-                <a href="{{ url_for('view_input', input_id=recent.input_id) }}">{{ recent.title }}</a>
-                <p>{{ recent.course_code }}</p>
+                <a href="{{ url_for('view_input', input_id=recent.input_id) }}">
+                    <strong>{{ recent.title }}</strong>
+                    <div>{{ recent.course_code or 'No course' }}</div>
+                </a>
             </div>
         {% endfor %}
     </div>

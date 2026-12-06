@@ -5,7 +5,7 @@ Provides routes for user accounts, profile editing, searching and viewing
 items, downloading attachments, and creating items with tags and files.
 '''
 
-from flask import (Flask, render_template, make_response, url_for, request,
+from flask import (Flask, render_template, make_response, url_for, abort, request,
                    redirect, flash, session, send_from_directory, jsonify)
 from werkzeug.utils import secure_filename
 app = Flask(__name__)
@@ -45,12 +45,18 @@ def home():
         sid = session['sid']
         with dbi.connect() as conn:
             with dbi.dict_cursor(conn) as curs:
-                found, row = eph.get_student_info(curs, username, sid)
+                found, row = eph.get_student_info(curs, sid)
                 tags = hff.get_all_tags(curs, sid)
                 projects = hff.get_all_projects(curs, sid)
                 recents = hff.get_recent_projects(curs, sid)
         if found:
-            return render_template('main.html', page_title='Main', username=session['username'], info=row, tags=tags, projects=projects, recents=recents)
+            return render_template('main.html', 
+                page_title='Main', 
+                username=session['username'], 
+                info=row, 
+                tags=tags, 
+                projects=projects, 
+                recents=recents)
         else:
             return redirect(url_for('logout'))
     else:
@@ -188,23 +194,23 @@ def view_input(input_id):
         flash('Please log in to view inputs.')
         return redirect(url_for('home'))
     
-    conn = dbi.connect()
-    input_object = sch.get_object_from_input(conn, sid, input_id)
-    #don't allow for nonexisting input query
-    if input_object is None:
-        return 404
-    tags = sch.get_tags_from_input(conn, sid, input_id)
-    file = sch.get_uploadedfile_from_input(conn, input_id)
+    with dbi.connect() as conn:
+        input_object = sch.get_object_from_input(conn, sid, input_id)
+        #don't allow for nonexisting input query
+        if input_object is None:
+            abort(404)
+        tags = sch.get_tags_from_input(conn, sid, input_id)
+        file = sch.get_uploadedfile_from_input(conn, input_id)
 
     return render_template(
         'viewInput.html',
         input=input_object,
         tags=tags,
         file=file,
-        page_title='View Item')
+        page_title='View Item'
+        )
 
-
-@app.route('/downlaod_file/<int:file_id>')
+@app.route('/download_file/<int:file_id>')
 def download_file(file_id):
     '''Send an attachment owned by the logged-in user
     Returns a 404 response if the file is not found or the user cannot access it.'''
@@ -213,51 +219,76 @@ def download_file(file_id):
         flash('Please log in to view this file.')
         return redirect(url_for('home'))
 
-    conn = dbi.connect()
-    file = fdh.get_file_info(conn, sid, file_id)
-    #don't allow for nonexisting file query
-    if file is None:
-        return 404
+    with dbi.connect() as conn:
+        file = fdh.get_file_info(conn, sid, file_id)
+        #don't allow for nonexisting file query
+        if file is None:
+            abort(404)
 
     return send_from_directory(
         app.config['UPLOADS'],
         file['storage_key'],
-        type=file['content_type'],
+        mimetype=file['content_type'],
         download_name=file['original_filename']
     )
 
-@app.route('/view_input/edit_tag/<tag_id>', methods=['POST'])
-def edit_tag(tag_id):
-    '''Edit tag's name or description, or delete it'''
+@app.route('/view_input/<input_id>/edit_tag/<tag_id>', methods=['GET', 'POST'])
+def edit_tag(input_id, tag_id):
+    '''Display and handle the form for editing a tag for a specific input'''
     #get current user
     sid = session.get('sid')
     if sid is None:
         flash('Please log in to see, edit, or delete tags.')
         return redirect(url_for('home'))
-    
-    action = request.forms.get('action')
-    conn = dbi.connect()
-    new_name = request.forms.get('new_name')
-    tgh.edit_tag(conn, tag,)
+        
+    with dbi.connect() as conn:
+        #get tag
+        tag=tgh.get_tag_object(conn, sid, input_id, tag_id)
+        if not tag:
+            abort(404)
+        
+        #GET display edit form
+        if request.method == 'GET':
+            return render_template('editTag.html',tag=tag,input_id=input_id,page_title='Edit Tag')
 
+        #POST
+        #get user input
+        new_name = request.form.get('name').strip()
+        new_description = request.form.get('description').strip()
+        #check new name
+        if not new_name:
+            flash('Please enter a valid new username or click cancel')
+            return redirect(url_for('edit_tag', input_id=input_id, tag_id=tag_id))
+        #if tag of the same name already exists
+        if (tgh.check_existence(conn, sid, tag_id, new_name)):
+            flash('Tag of the same name already exists, choose a different name!')
+            return redirect(url_for('edit_tag', input_id=input_id, tag_id=tag_id))
 
-@app.route('/view_input/delete_tag/<tag_id>', methods=['POST'])
-def delete_tag(tag_id):
-    '''Edit tag's name or description, or delete it'''
+        #check passes, update tag name and description
+        tgh.update_tag(conn, sid, tag_id, new_name, new_description)
+        flash('Tag updated successfully.')
+        return redirect(url_for('view_input', input_id=input_id))
+
+@app.route('/view_input/<input_id>/delete_tag/<tag_id>', methods=['POST'])
+def delete_tag(input_id, tag_id):
+    '''Deletes a tag and removes its links from every input'''
     #get current user
     sid = session.get('sid')
     if sid is None:
         flash('Please log in to see, edit, or delete tags.')
         return redirect(url_for('home'))
-    
-    action = request.forms.get('action')
-    conn = dbi.connect()
-    if action == "edit":
-        new_name = request.forms.get('new_name')
-        tgh.edit_tag(conn, tag,)
-    if action == "delete":
-        tgh.delete_tag(conn, tag)
+        
+    with dbi.connect() as conn:
+        #get tag
+        tag=tgh.get_tag_object(conn, sid, input_id, tag_id)
+        if not tag:
+            abort(404)
 
+        tgh.delete_tag_link(conn, tag_id)
+        tgh.delete_tag_object(conn, sid, tag_id)
+        conn.commit() #commit altogether two changes
+    flash('Tag deleted successfully for all inputs.')
+    return redirect(url_for('view_input', input_id=input_id))
 
 @app.route('/upload/', methods=['POST', 'GET'])
 def file_upload():
@@ -292,25 +323,21 @@ def file_upload():
     conn = dbi.connect()
     try:
         if has_file:
-            original_name, stored_name = fuh.save_file(
-                f, app.config['UPLOADS'])
+            original_name, stored_name = fuh.save_file(f, app.config['UPLOADS'])
 
         # find the course or create a new one
-        course_id = fuh.get_or_create_course(
-            conn, sid, course_number)
+        course_id = fuh.get_or_create_course(conn, sid, course_number)
 
         # record the term
         fuh.add_course_membership(conn, sid, course_id, term)
 
         #item goes into the input table
-        input_id = fuh.create_item(
-            conn, sid, course_id, name, text_content)
+        input_id = fuh.create_item(conn, sid, course_id, name, text_content)
 
         # uploaded file gets its own row in file_attachment
         if has_file:
             fuh.add_file_attachment(
-                conn, input_id, original_name, stored_name,
-                f.mimetype, app.config['UPLOADS'])
+                conn, input_id, original_name, stored_name, f.mimetype, app.config['UPLOADS'])
 
         # link the tags to the item
         fuh.add_tags(conn, sid, input_id, tags)

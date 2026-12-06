@@ -1,0 +1,17 @@
+{% extends "baseGreet.html" %}
+{% block main_content %}
+
+<h1>Edit Tag: {{tag.name}}</h1>
+
+<form method="post">
+    <label for="name">Tag name:</label>
+    <input type="text" id="name" name="name" maxlength="50" value="{{ tag.name }}" required>
+
+    <label for="description">Description:</label>
+    <textarea id="description" name="description">{{ tag.description or '' }}</textarea>
+
+    <button type="submit">Save</button> 
+    <a href="{{ url_for('view_input', input_id=input_id) }}">Cancel</a>
+</form>
+
+{% endblock %}

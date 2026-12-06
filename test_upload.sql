@@ -15,7 +15,7 @@ select
 from input as i
 left join file_attachment as f
     on i.input_id = f.input_id
-where i.title = 'Upload Test 1'
+-- where i.title = 'Upload Test 1'
 order by i.input_id desc;
 
 -- check which tags are connected to the uploaded item.

@@ -29,6 +29,10 @@ HTML {
     font-style: italic;
 }
 
+main {
+    padding-left: 10px;
+    padding-right: 15px;
+}
 
 h1,
 h2,
@@ -40,8 +44,16 @@ h6 {
     font-size: 2em;
 }
 
-h1 {
-    font-size: 200%;
+h1 { /* page title */
+    font-size: 220%;
+}
+
+h2 {/* section headings */
+    font-size: 170%;
+}
+
+h3 {
+    font-size: 1.25rem;
 }
 
 nav {
@@ -181,14 +193,14 @@ form {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
     margin-bottom: 20px;
 }
 
 .recent {
-    border: 1px solid #121212;
     border-radius: 5px;
-    padding: 10px;
+    padding: 15px;
+    background-color: #f9fefa;
     width: fit-content;
     box-sizing: border-box;
 }
@@ -258,7 +270,7 @@ form {
 .collapsible-box {
     border: 1px solid #ddd;
     border-radius: 6px;
-    max-width: 400px;
+    max-width: 550px;
     min-height: fit-content;
     overflow: hidden;
     margin-top: 25px;
@@ -291,4 +303,84 @@ form {
     padding: 16px;
     border-top: 1px solid #ddd;
     background-color: #fff;
+}
+
+.tag-list {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 1.2rem;
+    margin-bottom: 0.5rem;
+}
+
+.tag-actions a {
+    text-decoration: none;
+}
+
+.search-results {
+    list-style: none;
+    padding: 0;
+    margin: 20px 0;
+    max-width: 700px;
+    display: grid;
+    gap: 14px;
+}
+.search-result-link {
+    display: block;
+    padding: 16px 20px;
+    border: 1px solid #d7e2da;
+    border-left: 6px solid #b2dbbf;
+    border-radius: 10px;
+    background-color: #f9fefa;
+    color: #121212;
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease,
+                background-color 0.15s ease;
+}
+.search-result-link:hover,
+.search-result-link:focus-visible {
+    background-color: #f0f8f2;
+    border-left-color: #121212;
+    box-shadow: 0 4px 12px #12121220;
+    transform: translateY(-2px);
+}
+.search-result-link:focus-visible {
+    outline: 2px solid #121212;
+    outline-offset: 3px;
+}
+
+.search-result-link h3 {
+    margin: 0 0 8px;
+}
+
+.search-result-link p {
+    margin: 4px 0;
+}
+
+.delete-tag-form {
+    display: inline-flex;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    background: transparent;
+}
+
+.delete-tag-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.delete-tag-button img {
+    display: block;
+    width: 15px;
+    height: 15px;
 }

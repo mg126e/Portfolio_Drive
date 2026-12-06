@@ -32,20 +32,15 @@
 </h2>
 <div class="result">
     {% if results %}
-        {% if query_type == 'tag' %}
-            <p>
-                Inputs associated with {{ query }}
-            </p>
-        {% endif %}
-
-        <ul>
+        <ul class="search-results">
             {% for result in results %}
                 <li>
-                    <a href="{{ url_for('view_input', input_id=result.input_id) }}">
-                        {{ result.title }}
+                    <a class="search-result-link"
+                        href="{{ url_for('view_input', input_id=result.input_id) }}">
+                        <h3>{{ result.title }}</h3>
+                        <p>Course Number: {{ result.course_code or 'N/A' }}</p>
+                        <p>Last updated: {{ result.updated_at }}</p>
                     </a>
-                    <p>Course ID: {{ result.course_id or 'N/A' }}</p>
-                    <p>Last updated: {{ result.updated_at }}</p>
                 </li>
             {% endfor %}
         </ul>

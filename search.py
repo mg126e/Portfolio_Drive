@@ -1,8 +1,9 @@
+'''Helpers for searching page.'''
+
 import cs304dbi as dbi
 
 def get_input_from_tag(conn, sid, tag):
     '''Get the user's inputs that have the specified tag.
-    Takes in a database connection, student/user id, and tag name.
     Returns a list of dictionaries with input title, id, course code,
     and updated_at.'''
     with dbi.dict_cursor(conn) as curs:
@@ -19,7 +20,6 @@ def get_input_from_tag(conn, sid, tag):
 
 def get_input_from_title(conn, sid, title):
     '''Get the user's input whose titles contain the search text.
-    Takes in a database connection, student/user if, and input title.
     Returns a list of dictionaries with input title, id, course code,
     and updated_at'''
     with dbi.dict_cursor(conn) as curs:
@@ -34,7 +34,6 @@ def get_input_from_title(conn, sid, title):
     
 def get_this_user_tag(conn, sid):
     '''Get all the tags owned by a user.
-    Takes in a database connectino and a student id.
     Returns a list of disctionaries with tag id, name, and description(if any)'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
@@ -46,7 +45,6 @@ def get_this_user_tag(conn, sid):
 
 def get_object_from_input(conn, sid, input_id):
     '''Get a specific input.
-    Takes in a database connection, student id, and an input id.
     Returns one dictionary with input id, course code, title, document, and updated time.'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
@@ -60,7 +58,6 @@ def get_object_from_input(conn, sid, input_id):
 
 def get_tags_from_input(conn, sid, input_id):
     '''Get tags related to a specific input.
-    Takes in a database connection, student id, and an input id.
     Returns a list of dictionaries with tag id, name, and descriptions(if any).'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
@@ -75,8 +72,7 @@ def get_tags_from_input(conn, sid, input_id):
 
 def get_uploadedfile_from_input(conn, input_id):
     '''Get the attachment record for an input.
-    Takes in a database connection and a input id 
-        (no need for student id because previous query checked for sid with input_id).
+    (no need for student id because previous query checked for sid with input_id).
     Returns a dictionary containing file id, original filename, and file size.'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''

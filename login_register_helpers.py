@@ -1,3 +1,5 @@
+'''Helpers for user register and login.'''
+
 from passlib.context import CryptContext
 import pymysql
 from flask import (Flask, render_template, url_for,
@@ -24,7 +26,7 @@ def hash_password(password):
 
 def verify_password(password, stored_hash):
     '''
-    Returns (ok, new_hash_or_none) The caller is expected
+    Returns (ok, new_hash_or_none). The caller is expected
     to update the stored_hash if there's a new_hash
     '''
     if not pwd_context.verify(password, stored_hash):
@@ -36,6 +38,10 @@ def verify_password(password, stored_hash):
     return True, None
 
 def login_helper(email, passwd, curs, conn):
+    '''
+    Authenticate a user by email and password.
+    Returns true if the credentials are valid; otherwise, false.
+    '''
     curs.execute('''SELECT sid, username, email, password_hash
                             FROM student
                             WHERE email = %s''',
@@ -63,6 +69,10 @@ def login_helper(email, passwd, curs, conn):
         return False
 
 def register_helper(email, username, password1, password2, conn, curs):
+    '''
+    Create an account and log the user in.
+    Return true if the account was created; otherwise, false.
+    '''
     hashed = hash_password(password1)
     print('REGISTER', username)
     sql = '''SELECT sid FROM student WHERE email = %s'''
