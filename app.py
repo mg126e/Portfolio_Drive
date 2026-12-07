@@ -37,7 +37,6 @@ app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16 MB limit
 @app.route('/')
 def home():
     '''Displays the home page when user logs in, otherwise displays the login page.
-
     For a logged-in user, retrieves their profile information and renders
     main.html.
     '''
@@ -213,7 +212,7 @@ def view_input(input_id):
 
 @app.route('/view_input/<input_id>/edit/', methods=['GET', 'POST'])
 def editInput(input_id):
-    ''' Display the form for editing an existing item: It's course number, title, description, and the file attachment'''
+    '''Display the form for editing an existing item: It's course number, title, description, and the file attachment'''
     sid = session.get('sid')
     if sid is None:
         flash('Please log in to edit an item.')
@@ -252,12 +251,10 @@ def editInput(input_id):
             return redirect(url_for('editInput', input_id=input_id))
 
         new_stored_name = None
-
         try:
             # find the course or create it (same helper the upload form uses)
             course_id = fuh.get_or_create_course(conn, sid, course_number)
             fuh.update_item(conn, sid, input_id, course_id, name, text_content)
-
             if has_new_file:
                 #new upload replaces the old attachment or adds the first one
                 original_name, new_stored_name = fuh.save_file(f, app.config['UPLOADS'])
@@ -265,17 +262,15 @@ def editInput(input_id):
                 fuh.add_file_attachment(conn, input_id, original_name, new_stored_name, f.mimetype, app.config['UPLOADS'])
             elif remove_file and old_file is not None:
                 fuh.delete_file_attachment(conn, input_id)
-
             conn.commit() #the item, course, and attachment change together
-
         except Exception:
             conn.rollback()
             if new_stored_name:
                 fuh.remove_stored_file(app.config['UPLOADS'], new_stored_name)
             raise
+    
     if old_file is not None and (has_new_file or remove_file):
         fuh.remove_stored_file(app.config['UPLOADS'], old_file['storage_key'])
-
     flash('Item updated successfully.')
     return redirect(url_for('view_input', input_id=input_id))
 

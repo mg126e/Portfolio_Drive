@@ -384,3 +384,34 @@ form {
     width: 15px;
     height: 15px;
 }
+
+/* Styling the edit input page */
+#edit-form {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 650px;
+    box-sizing: border-box;
+    margin: 0;
+    gap: 20px;
+}
+
+#edit-form p {
+    margin: 0;
+}
+
+#edit-form textarea {
+    max-width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+}
+
+.edit-actions {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+}
+
+.edit-actions a {
+    color: var(--color-header);
+}
