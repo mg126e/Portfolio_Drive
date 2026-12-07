@@ -91,4 +91,29 @@ def add_tags(conn, sid, input_id, tags):
             # link the tag to the item through input_to_tag
             curs.execute('insert into input_to_tag(input_id, tag_id) values (%s, %s)',
                 [input_id, tag_id])
+
+def update_item(conn, sid, input_id, course_id, name, text_content):
+    '''Updates an item's title and text. Only updates if the item belongs to sid.
+    *Caller expected to commit().'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            update input
+            set course_id = %s, title = %s, document = %s, updated_at = now()
+            where input_id = %s and sid = %s''',
+            [course_id, name, text_content or None, input_id, sid])
+
+def delete_file_attachment(conn, input_id):
+    '''Deletes an item's attachment record. The file on disk is not touched.
+    *Caller expected to commit().'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('delete from file_attachment where input_id = %s', [input_id])
+
+def remove_stored_file(upload_folder, stored_name):
+    '''Deletes a file from the uploads folder if it exists. Returns nothing'''
+    try:
+        os.remove(os.path.join(upload_folder, stored_name))
+    except FileNotFoundError:
+        pass
+
+
     

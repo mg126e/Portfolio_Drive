@@ -1,7 +1,10 @@
 {% extends "baseGreet.html" %}
 {% block main_content %}
 
-<h1>View Item: {{input.title}}</h1>
+<div style="display: flex; align-items: center; gap: 100px">
+    <h1>Viewing Item: {{input.title}}</h1>
+    <a href= "{{ url_for('editInput', input_id=input.input_id) }}">Edit {{input.title}}</a>
+</div>
 
 <p>Last updated at: {{input.updated_at}}</p>
 <p>Course Number: {{ input.course_code or 'N/A' }}</p>

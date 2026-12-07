@@ -1,0 +1,42 @@
+{% extends "baseGreet.html" %}
+{% block main_content %}
+
+<div style="display: flex; align-items: center; gap:40px">
+    <h1>Editing {{input.title}}</h1>
+    <a href="{{ url_for('view_input', input_id=input.input_id)}}">Cancel</a>
+</div>
+
+<form method="post" enctype="multipart/form-data"
+    action="{{ url_for('editInput', input_id=input.input_id)}}">
+
+    <p><label> Title:
+        <input required type="text" name="name" maxlength="200"
+            value="{{input.title}}">
+    </label></p>
+
+    <br>
+
+    <p><label>Course Number:
+        <input required type="text" name="course_number"
+        value ="{{ input.course_code or ''}}">
+    </label></p>
+
+    <p><label>Description: <br>
+        <textarea name="text_content" rows="10" cols="50">{{input.document or ''}}</textarea>
+    </label></p>
+
+    <div>
+        <p>Current file: {{ file.original_filename if file else 'none' }}
+           <label><input type="checkbox" name="remove_file"> Remove current file</label>
+        </p>
+        <p><label>Upload a file to replace it:
+            <input type="file" name="file">
+        </label></p>
+    </div>
+
+    <p>
+        <input type="submit" value="Save changes">
+    </p>
+</form>
+
+{% endblock %}
