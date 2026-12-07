@@ -211,6 +211,74 @@ def view_input(input_id):
         page_title='View Item'
         )
 
+@app.route('/view_input/<input_id>/edit/', methods=['GET', 'POST'])
+def editInput(input_id):
+    ''' Display the form for editing an existing item: It's course number, title, description, and the file attachment'''
+    sid = session.get('sid')
+    if sid is None:
+        flash('Please log in to edit an item.')
+        return redirect(url_for('home'))
+    
+    with dbi.connect() as conn:
+        # None if the item doesn't exist or doesn't belong to this user
+        input_object = sch.get_object_from_input(conn, sid, input_id)
+        if input_object is None:
+            abort(404)
+
+        old_file = sch.get_uploadedfile_from_input(conn, input_id)
+
+        # shows the form filled in with its current values
+        if request.method == 'GET':
+            return render_template('editInput.html',
+                                   input=input_object,
+                                   file=old_file,
+                                   page_title='Edit Item')
+        # read the form
+        course_number = request.form['course_number'].strip()
+        name = request.form['name'].strip()
+        text_content = request.form.get('text_content', '')
+        f = request.files.get('file')
+        has_new_file = f is not None and f.filename != ''
+        remove_file = request.form.get('remove_file') == 'on'
+
+        if not name or not course_number:
+            flash ('Title can not be empty and course number cannot be empty.', 'error')
+            return redirect(url_for('editInput', input_id=input_id))
+
+        # same as the upload form. an item needs text or a file
+        has_file = has_new_file or (old_file is not None and not remove_file)
+        if not text_content and not has_file:
+            flash('An item needs a file or some text.', 'error')
+            return redirect(url_for('editInput', input_id=input_id))
+
+        new_stored_name = None
+
+        try:
+            # find the course or create it (same helper the upload form uses)
+            course_id = fuh.get_or_create_course(conn, sid, course_number)
+            fuh.update_item(conn, sid, input_id, course_id, name, text_content)
+
+            if has_new_file:
+                #new upload replaces the old attachment or adds the first one
+                original_name, new_stored_name = fuh.save_file(f, app.config['UPLOADS'])
+                fuh.delete_file_attachment(conn, input_id)
+                fuh.add_file_attachment(conn, input_id, original_name, new_stored_name, f.mimetype, app.config['UPLOADS'])
+            elif remove_file and old_file is not None:
+                fuh.delete_file_attachment(conn, input_id)
+
+            conn.commit() #the item, course, and attachment change together
+
+        except Exception:
+            conn.rollback()
+            if new_stored_name:
+                fuh.remove_stored_file(app.config['UPLOADS'], new_stored_name)
+            raise
+    if old_file is not None and (has_new_file or remove_file):
+        fuh.remove_stored_file(app.config['UPLOADS'], old_file['storage_key'])
+
+    flash('Item updated successfully.')
+    return redirect(url_for('view_input', input_id=input_id))
+
 @app.route('/download_file/<int:file_id>')
 def download_file(file_id):
     '''Send an attachment owned by the logged-in user

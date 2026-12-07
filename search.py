@@ -76,7 +76,7 @@ def get_uploadedfile_from_input(conn, input_id):
     Returns a dictionary containing file id, original filename, and file size.'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
-            select file_id, original_filename, file_size
+            select file_id, original_filename, file_size, storage_key
             from file_attachment
             where input_id = %s''',
             [input_id])
