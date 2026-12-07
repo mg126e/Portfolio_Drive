@@ -3,19 +3,33 @@
 import cs304dbi as dbi
 
 def get_input_from_tag(conn, sid, tag):
-    '''Get the user's inputs that have the specified tag.
+    '''Get the user's inputs that have *at least one of the searched tags*.
+    Order by the number of matching tags, then updated time.
     Returns a list of dictionaries with input title, id, course code,
     and updated_at.'''
+    # split tags into a list
+    tags = []
+    for tg in tag.split(','):
+        tg = tg.strip().lower()
+        if tg and tg not in tags:
+            tags.append(tg)
+    # return if nothing
+    if not tags:
+        return
+
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
-            select input.title, input.input_id, course.course_code, input.updated_at
+            select input.title, input.input_id, course.course_code, input.updated_at,
+                count(distinct tag.name) as num
             from input_to_tag
                 inner join input USING (input_id)
                 inner join tag USING (tag_id)
                 left join course USING (course_id)
-            where input.sid = %s and tag.sid = %s and tag.name = %s
-            order by input.updated_at desc''',
-            [sid, sid, tag])
+            where input.sid = %s and tag.sid = %s and tag.name in %s
+            group by input.input_id, input.title,
+                course.course_code, input.updated_at
+            order by num desc, input.updated_at desc''',
+            [sid, sid, tuple(tags)])
         return curs.fetchall()
 
 def get_input_from_title(conn, sid, title):
@@ -69,6 +83,33 @@ def get_tags_from_input(conn, sid, input_id):
             order by tag.name''', 
             [input_id, sid])
         return curs.fetchall()
+
+def get_tags_from_results(conn, sid, results):
+    '''Get all associated tags to each search result for all results.
+    Return a list of dictionaries matching each input with its tags'''
+    # order input_id's for results into a list
+    input_ids=[]
+    for result in results:
+        input_ids.append(result['input_id'])
+
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select input_to_tag.input_id, tag.name
+            from input_to_tag
+                inner join tag using (tag_id)
+            where tag.sid = %s and input_to_tag.input_id in %s
+            order by tag.name''', 
+            [sid, tuple(input_ids)])
+        tags= curs.fetchall()
+    
+    # intermediate dict to map each input_id with its tags
+    tag_dict = {input_id: [] for input_id in input_ids}
+    for tag in tags:
+        tag_dict[tag['input_id']].append(tag['name'])
+    # map each input objects with its tags
+    for result in results:
+        result['tags'] = tag_dict[result['input_id']]
+    return results
 
 def get_uploadedfile_from_input(conn, input_id):
     '''Get the attachment record for an input.

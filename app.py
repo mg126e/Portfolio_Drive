@@ -153,7 +153,8 @@ def editProfile():
 
 @app.route('/query/')
 def search():
-    '''Search the logged-in user's items by tag or title, and display all results.'''
+    '''Search the logged-in user's items by tag or title, and display all results.
+    It allows users to search multiple tags separated by commas.'''
     #get current user
     sid = session.get('sid')
     if sid is None:
@@ -166,13 +167,15 @@ def search():
     #check the query, if valid, get the tags
     if query and query_type:
         with dbi.connect() as conn:
-            #search for the tag
+            #search for tags
             if query_type == 'tag':
                 results = sch.get_input_from_tag(conn, sid, query)
-            #search for the title
+            #search for title
             else:
                 results = sch.get_input_from_title(conn, sid, query)
             #for testing: flash(results)
+            #Add al tags to each result input
+            results = sch.get_tags_from_results(conn, sid, results)
     #if not valid, flash messages
     else:
         flash('Enter a valid query or type to search.')

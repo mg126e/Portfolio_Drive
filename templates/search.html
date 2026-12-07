@@ -5,11 +5,9 @@
 <h1>
     Search tags or titles:
 </h1>
-<form method="GET" action="{{ url_for('search')}}">
-    <label for="query">Search for:</label>
-    <input type="text" id="query" name="query" value="{{ query }}" required>
-
-    <div class="toggle-group">
+<form id="search-form" method="GET" action="{{ url_for('search')}}">
+    <fieldset class="toggle-group">
+        <legend>Search by:</legend>
         <input type="radio" id="opt-tag" name="query_type" value="tag" required 
             {% if query_type != 'title' %}checked{% endif %}>
         <label for="opt-tag">Tag</label>
@@ -17,9 +15,21 @@
         <input type="radio" id="opt-title" name="query_type" value="title"
             {% if query_type == 'title' %}checked{% endif %}>
         <label for="opt-title">Title</label>
+    </fieldset>
+
+    <div class="search-query">
+        <label for="query">Search for:</label>
+        <div class="search-row">
+            <input type="text" id="query" name="query" value="{{ query }}" required>
+            <button type="submit">Search</button>
+        </div>
+
+        <p id="search-note">
+            To search multiple tags, separate them with commas.
+            ie. A, B, c
+        </p>
     </div>
 
-    <button type="submit">Search</button>
 
 </form>
 
@@ -40,6 +50,18 @@
                         <h3>{{ result.title }}</h3>
                         <p>Course Number: {{ result.course_code or 'N/A' }}</p>
                         <p>Last updated: {{ result.updated_at }}</p>
+
+                        {% if query_type == 'tag' %}
+                            <p class="match-count">
+                                {{ result.matched_count }}
+                            </p>
+                        {% endif %}
+
+                        <div class="result-tags">
+                            {% for tag in result.tags %}
+                                <span class="result-tag">{{ tag }}</span>
+                            {% endfor %}
+                        </div>
                     </a>
                 </li>
             {% endfor %}
