@@ -77,15 +77,15 @@ def login():
         password = request.form.get('password')
         if email != '' and password != '':
             with dbi.connect() as conn:
-                    with dbi.dict_cursor(conn) as curs: 
-                        login_correct = lrh.login_helper(email, password, curs, conn)
-                        if login_correct:
-                            username = session['username']
-                            flash('successfully logged in as '+username)
-                            return redirect(url_for('home'))
-                        else:
-                            flash('login or password incorrect. Try again or register', 'error')
-                            return redirect(url_for('login'))
+                with dbi.dict_cursor(conn) as curs: 
+                    login_correct = lrh.login_helper(email, password, curs, conn)
+                    if login_correct:
+                        username = session['username']
+                        flash('successfully logged in as '+username)
+                        return redirect(url_for('home'))
+                    else:
+                        flash('login or password incorrect. Try again or register', 'error')
+                        return redirect(url_for('login'))
         else:
             flash('enter all fields', 'error')
             return redirect(url_for('login'))
