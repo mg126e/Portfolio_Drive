@@ -19,7 +19,7 @@ create table student (
     graduation_year int,
     major1 varchar(50), 
     major2 varchar(50),
-    password_hash varchar(200) not null
+    password_hash varchar(200) not null,
     constraint uq_student_email unique (email)
 ) engine=InnoDB;
 
