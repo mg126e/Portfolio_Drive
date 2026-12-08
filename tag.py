@@ -17,18 +17,6 @@ def get_tag_object(conn, sid, input_id, tag_id):
         [tag_id, sid, input_id, sid])
         return curs.fetchone()
 
-def check_existence(conn, sid, tag_id, newname):
-    '''Checks if there is a tag object with the same name owned by the logged-in user.
-    Returns a dictionary of a different tag of the same name, or None(if does not exist)
-    '''
-    with dbi.dict_cursor(conn) as curs:
-        curs.execute('''
-        select tag.tag_id
-        from tag
-        where sid=%s and name=%s and tag_id<>%s''',
-        [sid, newname,tag_id])
-        return curs.fetchone()
-
 def update_tag(conn, sid, tag_id, new_name, new_description):
     '''Updates a tag with its new name and new description inputted by user.
     Returns nothing.'''

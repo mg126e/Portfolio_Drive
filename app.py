@@ -10,7 +10,7 @@ from flask import (Flask, render_template, make_response, url_for, abort, reques
 from werkzeug.utils import secure_filename
 app = Flask(__name__)
 from datetime import date # for file_upload
-
+import pymysql
 import sys, os
 import secrets
 import cs304dbi as dbi
@@ -326,13 +326,14 @@ def edit_tag(input_id, tag_id):
         if not new_name:
             flash('Please enter a valid new username or click cancel')
             return redirect(url_for('edit_tag', input_id=input_id, tag_id=tag_id))
-        #if tag of the same name already exists
-        if (tgh.check_existence(conn, sid, tag_id, new_name)):
+
+        #update tag name and description, error if tags already exist
+        try:
+            tgh.update_tag(conn, sid, tag_id, new_name, new_description)
+        except pymysql.IntegrityError as err: #if tag of the same name already exists
+            conn.rollback()
             flash('Tag of the same name already exists, choose a different name!')
             return redirect(url_for('edit_tag', input_id=input_id, tag_id=tag_id))
-
-        #check passes, update tag name and description
-        tgh.update_tag(conn, sid, tag_id, new_name, new_description)
         flash('Tag updated successfully.')
         return redirect(url_for('view_input', input_id=input_id))
 
@@ -390,15 +391,14 @@ def file_upload():
     # Convert the set of tags into a sorted list, to save the tags in alphabetical order
     tags = sorted(tag_set)
     
-    
     f = request.files.get('file') 
     has_file = f is not None and f.filename != ''
     if not has_file and not text_content:
         flash('Upload a file or paste some text.', 'error')
         return redirect(url_for('file_upload'))
 
-    
     conn = dbi.connect()
+    stored_name = None
     try:
         if has_file:
             original_name, stored_name = fuh.save_file(f, app.config['UPLOADS'])
@@ -420,14 +420,20 @@ def file_upload():
         # link the tags to the item
         fuh.add_tags(conn, sid, input_id, tags)
         conn.commit()
-    except Exception:
+    except Exception as err:
         conn.rollback()
-        conn.close()
-        raise
+        if stored_name is not None:
+            fuh.remove_stored_file(app.config['UPLOADS'], stored_name)
 
-    conn.close()
+        if isinstance(err, pymysql.IntegrityError):
+            flash('Unable to save the item, please submit again.')
+            return redirect(url_for('file_upload'))
+        raise
+    finally:
+        conn.close()
     flash('Successfully created item')
     return redirect(url_for('file_upload'))# point this at the item's page once it exists
+
 
 if __name__ == '__main__':
     import sys, os

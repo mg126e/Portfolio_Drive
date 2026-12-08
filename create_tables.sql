@@ -20,6 +20,7 @@ create table student (
     major1 varchar(50), 
     major2 varchar(50),
     password_hash varchar(200) not null
+    constraint uq_student_email unique (email)
 ) engine=InnoDB;
 
 create table course (
@@ -84,7 +85,7 @@ create table tag (
     sid int not null,
     name varchar(50) not null,
     description text,
-
+    constraint uq_tag_owner_name unique (sid, name),
     foreign key(sid) references student(sid)
 ) engine=InnoDB;
 

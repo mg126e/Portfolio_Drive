@@ -476,11 +476,6 @@ form {
     margin: 8px 0 0;
 }
 
-.match-count {
-    font-size: 0.85rem;
-    color: #404040;
-}
-
 /* tags at the bottom right corner */
 .result-tags {
     display: flex;
@@ -497,4 +492,11 @@ form {
     padding: 4px 8px;
     font-size: 0.85rem;
     color: #121212;
+}
+
+.search-result-link .match-count {
+    text-align: right;
+    font-size: 0.85rem;
+    color: #404040;
+    margin: 5px 0 0;
 }
