@@ -87,6 +87,8 @@ def get_tags_from_input(conn, sid, input_id):
 def get_tags_from_results(conn, sid, results):
     '''Get all associated tags to each search result for all results.
     Return a list of dictionaries matching each input with its tags'''
+    if not results:
+        return []
     # order input_id's for results into a list
     input_ids=[]
     for result in results:
