@@ -13,6 +13,6 @@ def get_file_info(conn, sid, file_id):
             from file_attachment
                 inner join input using (input_id)
             where file_attachment.file_id=%s and
-                (i.sid = %s or i.permission = 'public')''',
+                (input.sid = %s or input.permission = 'public')''',
             [file_id, sid])
         return curs.fetchone()
