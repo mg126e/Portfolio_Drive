@@ -10,9 +10,9 @@
     {% block head_stuff %} {% endblock %}
 </head>
 <body>
-<h1>Project Drive</h1>
 {% block nav %}
 <nav>
+  <a id="site-title"href="{{url_for('home')}}">Project Drive</a>
   <ul>
     <li><a href="{{url_for('home')}}">Home</a></li>
     <li><a href="{{url_for('about')}}">About</a></li>

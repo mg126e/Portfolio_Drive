@@ -4,38 +4,40 @@
 
 <h1>Home</h1>
 
-<div id="profile">
-    <p>Welcome {{ info.username }}</p>
-    <p>Email: {{ info.email }}</p>
-    <p>Institution: {{ info.institution }}</p>
-    <p>Graduation Year: {{ info.graduation_year }}</p>
+<div id="home-top">
+    <div id="profile">
+        <p id="profile-welcome">Welcome {{ info.username }}</p>
+        <p>Email: {{ info.email }}</p>
+        <p>Institution: {{ info.institution }}</p>
+        <p>Graduation Year: {{ info.graduation_year }}</p>
 
-    {% if info.major2 and info.major2 != 'none' %}
-        <p>Majors: {{ info.major1 }}, {{ info.major2 }}</p>
-    {% else %}
-        <p>Major: {{ info.major1 }}</p> 
-    {% endif %}
+        {% if info.major2 and info.major2 != 'none' %}
+            <p>Majors: {{ info.major1 }}, {{ info.major2 }}</p>
+        {% else %}
+            <p>Major: {{ info.major1 }}</p> 
+        {% endif %}
 
-    <a href="{{ url_for('editProfile') }}">
-            <img src="{{ url_for('static', filename='image/pencil.svg') }}" alt="pencil to edit" width="20" height="20">
-    </a>
-</div>
-
-{% if recents | length > 0 %}
-<div id="most_recent_box">
-    <h2>Most Recent</h2>
-    <div id="most_recent">
-        {% for recent in recents %}
-            <div class="recent">
-                <a href="{{ url_for('view_input', input_id=recent.input_id) }}">
-                    <strong>{{ recent.title }}</strong>
-                    <div>{{ recent.course_code or 'No course' }}</div>
-                </a>
-            </div>
-        {% endfor %}
+        <a href="{{ url_for('editProfile') }}">
+                <img src="{{ url_for('static', filename='image/pencil.svg') }}" alt="pencil to edit" width="20" height="20">
+        </a>
     </div>
+
+    {% if recents | length > 0 %}
+    <div id="most_recent_box">
+        <h2>Most Recent</h2>
+        <div id="most_recent">
+            {% for recent in recents %}
+                <div class="recent">
+                    <a href="{{ url_for('view_input', input_id=recent.input_id) }}">
+                        <strong>{{ recent.title }}</strong>
+                        <div>{{ recent.course_code or 'No course' }}</div>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
 </div>
-{% endif %}
 
 <details class="collapsible-box">
     <summary>Tags({{tags | length}})</summary>

@@ -48,10 +48,15 @@ h3 {
 nav {
     width: 100%;
     display: flex;
+    flex-direction: row;
     border-bottom: 2px solid var(--nav-color);
-    justify-content: flex-start;
+    justify-content: space-between;
     align-items: center;
+}
 
+#site-title {
+    font-size: 2rem;
+    margin-left: 10px;
 }
 
 nav>ul {
@@ -164,14 +169,19 @@ form {
     resize: vertical;
 }
 
+#profile {
+    margin-right: auto;
+}
+
 /* stylling most recent projects on main */
 #most_recent_box {
     margin-top: 25px;
     background-color: #b2dbbfd7;
     border-radius: 5px;
-    padding: 10px;
+    padding: 15px;
     width: fit-content;
     box-sizing: border-box;
+    margin-right: auto;
 }
 
 #most_recent_box h2 {
@@ -259,7 +269,7 @@ form {
 .collapsible-box {
     border: 1px solid #ddd;
     border-radius: 6px;
-    max-width: 550px;
+    max-width: 100%;
     min-height: fit-content;
     overflow: hidden;
     margin-top: 25px;
@@ -300,6 +310,19 @@ form {
     align-items: center;
     gap: 1.2rem;
     margin-bottom: 0.5rem;
+}
+
+#home-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 20%;
+}
+
+#profile-welcome {
+    font-size: 1.5rem;
+    border: 1px solid #121212;
+    border-radius: 5px;
+    padding: 10px 0px 10px 10px;
 }
 
 .tag-actions a {
@@ -601,4 +624,104 @@ form.delete-item-form {
 .delete-item-form button:focus-visible {
     outline: 2px solid #a32936;
     outline-offset: 3px;
+}
+
+/* Manage Tags page */
+.manage-tag-list {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    max-width: none;
+    margin-top: 12px;
+}
+
+.manage-tag-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border: 1px solid #d7e2da;
+    border-left: 6px solid #b2dbbf;
+    border-radius: 8px;
+    background-color: #f9fefa;
+    box-sizing: border-box;
+}
+
+.manage-tag-details {
+    min-width: 0;
+}
+
+.manage-tag-name {
+    color: var(--color-header);
+    font-size: 1.15rem;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.manage-tag-name:hover,
+.manage-tag-name:focus-visible {
+    text-decoration: underline;
+}
+
+.manage-tag-description {
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.no-description {
+    font-style: italic;
+}
+
+.manage-tag-count {
+    white-space: nowrap;
+    padding: 2px 10px;
+    border: 1px solid #9bcdb4;
+    border-radius: 999px;
+}
+
+.manage-tag-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 4px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.manage-tag-action:hover,
+.manage-tag-action:focus-visible {
+    background-color: #dcefe2;
+}
+
+.manage-tag-action:focus-visible {
+    outline: 2px solid var(--color-header);
+    outline-offset: 2px;
+}
+
+.manage-tag-action img {
+    display: block;
+    width: 20px;
+    height: 20px;
+}
+
+@media (max-width: 560px) {
+    .manage-tag-card {
+        grid-template-columns: 1fr auto auto;
+        gap: 12px;
+        padding: 16px;
+    }
+
+    .manage-tag-details {
+        grid-column: 1 / -1;
+    }
+
+    .manage-tag-count {
+        grid-column: 1;
+        justify-self: start;
+    }
 }

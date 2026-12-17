@@ -8,43 +8,54 @@
 </p>
 
 {% if tags %}
-<table>
-    <tr>
-        <th>Tag</th>
-        <th>Description</th>
-        <th>Items</th>
-        <th>Edit</th>
-        <th>Delete</th>
-    </tr>
+<div class="manage-tag-list">
     {% for tag in tags %}
-    <tr>
-        <td><a href="{{ url_for('search', query=tag.name, query_type='tag')}}">
-        {{ tag.name}}</a></td>
-        <td>{{ tag.description or '' }}</td>
-        <td>{{ tag.num }}</td>
-        <td>
-            <a href="{{ url_for('edit_tag', tag_id=tag.tag_id)}}" title="Rename tag for all items">
-                <img src="{{ url_for('static', filename='image/pencil.svg')}}"
-                    alt="rename tag for all items"
-                    width="15"
-                    height="15">
+    <article class="manage-tag-card">
+        <div class="manage-tag-details">
+            <a class="manage-tag-name"
+               href="{{ url_for('search', query=tag.name, query_type='tag') }}">
+                {{ tag.name }}
             </a>
-        </td>
 
-        <td>
-            <form class="delete-tag-form" method="post" action="{{url_for('delete_tag', tag_id=tag.tag_id)}}"
-                onsubmit="return confirm('Delete this tag from all {{tag.num}} item(s)? This cannot be undone.');">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                
-                <button type="submit" class="delete-tag-button" title="Delete tag for all items">
-                    <img src="{{ url_for('static', filename='image/delete.svg')}}"
-                        alt="delete tag for all items">
-                </button>
-            </form>
-        </td>
-    </tr>
+            {% if tag.description %}
+            <p class="manage-tag-description">{{ tag.description }}</p>
+            {% else %}
+            <p class="manage-tag-description no-description">no description</p>
+            {% endif %}
+        </div>
+
+        <span class="manage-tag-count">
+            {{ tag.num }} {{ 'item' if tag.num == 1 else 'items' }}
+        </span>
+
+        <a class="manage-tag-action"
+           href="{{ url_for('edit_tag', tag_id=tag.tag_id) }}"
+           title="Rename tag for all items"
+           aria-label="Rename {{ tag.name }}">
+            <img src="{{ url_for('static', filename='image/pencil.svg') }}"
+                 alt=""
+                 width="20"
+                 height="20">
+        </a>
+
+        <form class="delete-tag-form"
+              method="post"
+              action="{{ url_for('delete_tag', tag_id=tag.tag_id) }}"
+              onsubmit="return confirm('Delete this tag from all {{tag.num}} item(s)? This cannot be undone.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit"
+                    class="delete-tag-button manage-tag-action"
+                    title="Delete tag for all items"
+                    aria-label="Delete {{ tag.name }}">
+                <img src="{{ url_for('static', filename='image/delete.svg') }}"
+                     alt=""
+                     width="20"
+                     height="20">
+            </button>
+        </form>
+    </article>
     {% endfor %}
-</table>
+</div>
 {% else %}
 <p>No tags yet.</p>
 {% endif %}
