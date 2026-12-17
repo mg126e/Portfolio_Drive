@@ -1,7 +1,9 @@
 '''helper functions for editing profiles '''
 
 def get_profile(conn, curs, sid):
-    '''Gets a student majors and institution.'''
+    '''Gets a student majors and institution. Returns if the profile exists, 
+    the majors (major1, major2) and the row of student information. Majors 1 and 2 are returned as
+    a tuple to easily check if there is more than one major without returning additional information.'''
     curs.execute('''
             SELECT major1, major2, institution, graduation_year
             FROM student WHERE sid = %s''',
@@ -33,7 +35,7 @@ def update_profile(conn, curs, sid, major1, major2, institution, graduation_year
     conn.commit()
 
 def get_student_info(curs, sid):
-    '''Given a student id, get the student object'''
+    '''Given a student id, get the student object. Returns tuple of (True, row) if the student exists, or (False, None) if not.'''
     sql = '''SELECT username, email, institution, graduation_year, major1, major2 FROM student WHERE sid = %s'''
     curs.execute(sql, [sid])
     row = curs.fetchone()
