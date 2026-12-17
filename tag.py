@@ -3,20 +3,6 @@
 import cs304dbi as dbi
 import search as sch # handles search tag and titles
 
-def get_tag_object(conn, sid, input_id, tag_id):
-    '''Gets the tag object or a specific tag id owned by a logged-in user.
-    Returns a dictionary with tag.
-    '''
-    with dbi.dict_cursor(conn) as curs:
-        curs.execute('''
-        select tag.tag_id, tag.name, tag.description
-        from input_to_tag
-            inner join input using (input_id)
-            inner join tag using (tag_id)
-        where tag.tag_id = %s and tag.sid = %s
-            and input.input_id = %s and input.sid = %s''',
-        [tag_id, sid, input_id, sid])
-        return curs.fetchone()
 
 def update_tag(conn, sid, tag_id, new_name, new_description):
     '''Updates a tag with its new name and new description inputted by user.
@@ -28,6 +14,33 @@ def update_tag(conn, sid, tag_id, new_name, new_description):
         where sid = %s and tag_id = %s''',
         [new_name, new_description, sid, tag_id])
         conn.commit()
+
+def get_tags_with_counts(conn, sid):
+    '''Gets every tag owned by the user, with the number of items that are using it.
+    Returns a list of dictionaries with tag id, name, description, and num,
+    ordered by name'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select tag.tag_id, tag.name, tag.description,
+                count(input_to_tag.input_id) as num
+            from tag
+                left join input_to_tag using (tag_id)
+            where tag.sid = %s
+            group by tag.tag_id, tag.name, tag.description
+            order by tag.name''',
+            [sid])
+        return curs.fetchall()
+
+def get_user_tag(conn, sid, tag_id):
+    '''Gets one tag if it belongs to the item, whether or not any item is using it.
+    Returns a dictionary with tag id, name, description, or None'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select tag_id, name, description
+            from tag
+            where sid = %s and tag_id = %s''',
+            [sid, tag_id])
+        return curs.fetchone()
 
 def delete_tag_link(conn, tag_id):
     '''Delete a tag's link to all inputs in the input_to_tag table.
