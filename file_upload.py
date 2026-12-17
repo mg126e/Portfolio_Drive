@@ -92,6 +92,37 @@ def add_tags(conn, sid, input_id, tags):
             curs.execute('insert into input_to_tag(input_id, tag_id) values (%s, %s)',
                 [input_id, tag_id])
 
+def parse_tags(raw):
+    '''Turns a comma-separated string of tags into a sorted list. Tags are
+    stripped, lowercased, and duplications are removed (a set holds each value once)'''
+    return sorted({t.strip().lower() for t in raw.split(',') if t.strip()})
+
+def update_item_tags(conn, sid, input_id, new_tags):
+    '''Makes an item's tags match new_tags. tags that are no longer listed are 
+    unlinked and the tag itself stays in the tag table so other items keep it. Tags
+    that are listed but new to the item are linked and created if the student has never
+    used that name. Caller expected to commit()'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select tag.tag_id, tag.name
+            from input_to_tag
+                inner join tag using (tag_id)
+            where input_to_tag.input_id = %s and tag.sid = %s''',
+            [input_id, sid])
+        current = {row['name'].lower():row['tag_id'] for row in curs.fetchall()}
+
+        #unlinking tags the user removed from the field
+        for name, tag_id in current.items():
+            if name not in new_tags:
+                curs.execute('''delete from input_to_tag 
+                    where input_id = %s and tag_id = %s''',
+                    [input_id, tag_id])
+
+        #linking the tags that are new to the item
+        to_add = [t for t in new_tags if t not in current]
+        if to_add:
+            add_tags(conn, sid, input_id, to_add)
+
 def update_item(conn, sid, input_id, course_id, name, text_content):
     '''Updates an item's title and text. Only updates if the item belongs to sid.
     *Caller expected to commit().'''
@@ -114,6 +145,25 @@ def remove_stored_file(upload_folder, stored_name):
         os.remove(os.path.join(upload_folder, stored_name))
     except FileNotFoundError:
         pass
+
+def delete_project(conn, sid, input_id):
+    '''Deletes an item and its attachment record. The file on disk is not touched.
+    *Caller expected to commit().'''
+    with dbi.dict_cursor(conn) as curs:
+        
+        curs.execute('''select t.tag_id, t.name from input_to_tag it join tag t on it.tag_id = t.tag_id
+                where it.input_id = %s and t.sid = %s''', [input_id, sid])
+        tags = curs.fetchall()
+        
+        curs.execute('''delete from input_to_tag where input_id in
+                        (select input_id from input
+                         where input_id = %s and sid = %s)''', [input_id, sid])
+        curs.execute('''delete from file_attachment where input_id in 
+                        (select input_id from input
+                        where input_id = %s and sid = %s)''',[input_id, sid])
+        curs.execute('delete from input where input_id = %s and sid = %s', [input_id, sid])
+        
+        return tags
 
 
     

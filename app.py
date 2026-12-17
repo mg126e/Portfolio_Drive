@@ -21,7 +21,6 @@ import edit_profile as eph # handles edit profile
 import search as sch # handles search tag and titles
 import file_upload as fuh # handles create input and upload files
 import file_download as fdh #handles download files
-import edit_profile as eph # handles edit profile
 import home_file_finder as hff # handles getting all of user's tags and files for home page
 import tag as tgh # handles edit and delete tags
 import sharing as shr # handles input sharing between users
@@ -214,6 +213,38 @@ def view_input(input_id):
         page_title='View Item'
         )
 
+@app.route('/delete_input/<input_id>/')
+def delete_project(input_id):
+    '''Deletes an input and its associated file attachment (if any) owned by the logged-in user.'''
+    sid = session.get('sid')
+    if sid is None:
+        flash('Please log in to delete project.')
+        return redirect(url_for('home'))
+    
+    with dbi.connect() as conn:
+        input_object = sch.get_object_from_input(conn, sid, input_id)
+        #don't allow for nonexisting input query
+        if input_object is None:
+            flash('Unable to find project, try again later.')
+            return redirect(url_for('home'))
+    
+        #get the file attachment (if any) before deleting the input
+        file = sch.get_uploadedfile_from_input(conn, input_id)
+        #delete the project/input and its associated file attachment (if any)
+        tags = fuh.delete_project(conn, sid, input_id)
+        conn.commit()
+        
+        #deletes any tags that are no longer associated with any inputs
+        tgh.delete_assocaited_tags(conn, sid, tags)
+        conn.commit()
+        
+    #remove the stored file from disk if it exists
+    if file is not None:
+        fuh.remove_stored_file(app.config['UPLOADS'], file['storage_key'])
+        
+    flash('Project deleted successfully.')
+    return redirect(url_for('home'))
+
 @app.route('/view_input/<input_id>/edit/', methods=['GET', 'POST'])
 def editInput(input_id):
     '''Display the form for editing an existing item: It's course number, title, description, and the file attachment'''
@@ -232,14 +263,22 @@ def editInput(input_id):
 
         # shows the form filled in with its current values
         if request.method == 'GET':
+            current_tags = sch.get_tags_from_input(conn, sid, input_id)
+            tags_text = ', '.join(t['name'] for t in current_tags)
             return render_template('editInput.html',
                                    input=input_object,
                                    file=old_file,
+                                   tags_text=tags_text,
                                    page_title='Edit Item')
         # read the form
         course_number = request.form['course_number'].strip()
         name = request.form['name'].strip()
         text_content = request.form.get('text_content', '')
+        # the tags field has every tag the item should have after saving
+        tags = fuh.parse_tags(request.form.get('tags',''))
+        if any(len(t) > 50 for t in tags):
+            flash ('Each tag must be 50 characters or less.', 'error')
+            return redirect(url_for('editInput', input_id=input_id))
         f = request.files.get('file')
         has_new_file = f is not None and f.filename != ''
         remove_file = request.form.get('remove_file') == 'on'
@@ -259,6 +298,7 @@ def editInput(input_id):
             # find the course or create it (same helper the upload form uses)
             course_id = fuh.get_or_create_course(conn, sid, course_number)
             fuh.update_item(conn, sid, input_id, course_id, name, text_content)
+            fuh.update_item_tags(conn, sid, input_id, tags)
             if has_new_file:
                 #new upload replaces the old attachment or adds the first one
                 original_name, new_stored_name = fuh.save_file(f, app.config['UPLOADS'])
@@ -300,9 +340,10 @@ def download_file(file_id):
         download_name=file['original_filename']
     )
 
-@app.route('/view_input/<input_id>/edit_tag/<tag_id>', methods=['GET', 'POST'])
-def edit_tag(input_id, tag_id):
-    '''Display and handle the form for editing a tag for a specific input'''
+@app.route('/tags/<int:tag_id>/edit/', methods=['GET', 'POST'])
+def edit_tag(tag_id):
+    '''Display and handle the form for renaming a tag or changing its description.
+    the change applies to every item that has the tag.'''
     #get current user
     sid = session.get('sid')
     if sid is None:
@@ -310,37 +351,56 @@ def edit_tag(input_id, tag_id):
         return redirect(url_for('home'))
         
     with dbi.connect() as conn:
-        #get tag
-        tag=tgh.get_tag_object(conn, sid, input_id, tag_id)
-        if not tag:
+        #get tag. none if the tag doesn't exist or belongs to another user
+        tag=tgh.get_user_tag(conn, sid, tag_id)
+        if tag is None:
             abort(404)
         
         #GET display edit form
         if request.method == 'GET':
-            return render_template('editTag.html',tag=tag,input_id=input_id,page_title='Edit Tag')
+            return render_template('editTag.html',tag=tag,page_title='Edit Tag')
 
         #POST
         #get user input
-        new_name = request.form.get('name').strip()
-        new_description = request.form.get('description').strip()
+        new_name = request.form.get('name').strip().lower()
+        new_description = request.form.get('description', '').strip()
         #check new name
         if not new_name:
-            flash('Please enter a valid new username or click cancel')
-            return redirect(url_for('edit_tag', input_id=input_id, tag_id=tag_id))
-
-        #update tag name and description, error if tags already exist
+            flash('Please enter a valid new username or click cancel', 'error')
+            return redirect(url_for('edit_tag', tag_id=tag_id))
+        if ',' in new_name:
+            flash('A tag cannot contain a comma.', 'error')
+            return redirect(url_for('edit_tag', tag_id=tag_id))
+        if len(new_name)>50:
+            flash('A tag name must be 50 hcaracters or fewer.', 'error')
+            return redirect(url_for('edit_tag', tag_id=tag_id))
+        
+        #update tag, error if the user already has a tag with that name
         try:
             tgh.update_tag(conn, sid, tag_id, new_name, new_description)
-        except pymysql.IntegrityError as err: #if tag of the same name already exists
+        except pymysql.IntegrityError: #if tag of the same name already exists
             conn.rollback()
-            flash('Tag of the same name already exists, choose a different name!')
-            return redirect(url_for('edit_tag', input_id=input_id, tag_id=tag_id))
-        flash('Tag updated successfully.')
-        return redirect(url_for('view_input', input_id=input_id))
+            flash('You already have a tag with that name. Please choose a different name!')
+            return redirect(url_for('edit_tag', tag_id=tag_id))
+        flash('Tag updated successfully for all items.')
+        return redirect(url_for('manage_tags'))
 
-@app.route('/view_input/<input_id>/delete_tag/<tag_id>', methods=['POST'])
-def delete_tag(input_id, tag_id):
-    '''Deletes a tag and removes its links from every input'''
+@app.route('/tags/')
+def manage_tags():
+    '''Lists all of the user's tags with how many items use each one. With this info,
+    a tag can be deleted from every item it is on'''
+    sid = session.get('sid')
+    if sid is None:
+        flash('Please log in to manage tags.')
+        return redirect(url_for('home'))
+
+    with dbi.connect() as conn:
+        tags = tgh.get_tags_with_counts(conn, sid)
+    return render_template('manageTags.html', tags=tags, page_title='Manage Tags')
+
+@app.route('/tags/<int:tag_id>/delete/', methods=['POST'])
+def delete_tag(tag_id):
+    '''Deletes a tag and removes its links from every item'''
     #get current user
     sid = session.get('sid')
     if sid is None:
@@ -348,16 +408,16 @@ def delete_tag(input_id, tag_id):
         return redirect(url_for('home'))
         
     with dbi.connect() as conn:
-        #get tag
-        tag=tgh.get_tag_object(conn, sid, input_id, tag_id)
+        #get tag. None if the tag doesn't exist or belongs to another user
+        tag=tgh.get_user_tag(conn, sid, tag_id)
         if not tag:
             abort(404)
 
         tgh.delete_tag_link(conn, tag_id)
         tgh.delete_tag_object(conn, sid, tag_id)
-        conn.commit() #commit altogether two changes
-    flash('Tag deleted successfully for all inputs.')
-    return redirect(url_for('view_input', input_id=input_id))
+        conn.commit() #commit both changes together
+    flash('Tag deleted successfully for all items.')
+    return redirect(url_for('manage_tags'))
 
 @app.route('/upload/', methods=['POST', 'GET'])
 def file_upload():
