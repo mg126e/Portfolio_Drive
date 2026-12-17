@@ -4,6 +4,8 @@
     <h1>Edit Profile</h1>
     
     <form method="POST" action="{{ url_for('editProfile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        
         <label for="institution">Institution:
         <input type="text" id="institution" name="institution" value="{{ info.institution }}"></label><br>
         

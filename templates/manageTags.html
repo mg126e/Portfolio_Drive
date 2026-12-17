@@ -42,6 +42,7 @@
               method="post"
               action="{{ url_for('delete_tag', tag_id=tag.tag_id) }}"
               onsubmit="return confirm('Delete this tag from all {{tag.num}} item(s)? This cannot be undone.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit"
                     class="delete-tag-button manage-tag-action"
                     title="Delete tag for all items"

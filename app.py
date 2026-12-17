@@ -8,6 +8,7 @@ items, downloading attachments, and creating items with tags and files.
 from flask import (Flask, render_template, make_response, url_for, abort, request,
                    redirect, flash, session, send_from_directory, jsonify)
 from werkzeug.utils import secure_filename
+from flask_wtf.csrf import CSRFProtect
 app = Flask(__name__)
 from datetime import date # for file_upload
 import pymysql
@@ -23,9 +24,13 @@ import file_upload as fuh # handles create input and upload files
 import file_download as fdh #handles download files
 import home_file_finder as hff # handles getting all of user's tags and files for home page
 import tag as tgh # handles edit and delete tags
+import sharing as shr # handles input sharing between users
 
 # we need a secret_key to use flash() and sessions
 app.secret_key = secrets.token_hex()
+# enables CSRF protection
+app.secret_key = secrets.token_hex()
+csrf = CSRFProtect(app)
 
 # This gets us better error messages for certain common request errors
 app.config['TRAP_BAD_REQUEST_ERRORS'] = True
@@ -198,22 +203,40 @@ def view_input(input_id):
         return redirect(url_for('home'))
     
     with dbi.connect() as conn:
-        input_object = sch.get_object_from_input(conn, sid, input_id)
+        #insepct ownership of item
+        access = shr.get_item_ownerinfo(conn, input_id, sid)
+        if access is None:
+            flash('Error: item does not exist.')
+            return redirect(url_for('home'))
+        owner_sid = access['owner_sid']
+        can_edit = (sid == owner_sid and access['permission'] == 'private')
+
+        input_object = sch.get_object_from_input(conn, owner_sid, input_id)
         #don't allow for nonexisting input query
         if input_object is None:
-            abort(404)
-        tags = sch.get_tags_from_input(conn, sid, input_id)
+            flash('Error: item does not exist.')
+            return redirect(url_for('home'))
+        tags = sch.get_tags_from_input(conn, owner_sid, input_id)
         file = sch.get_uploadedfile_from_input(conn, input_id)
+
+        public_tag_ids = set()
+        if can_edit:
+            public_tag_ids={tag['tag_id'] 
+                for tag in tags
+                if shr.tag_is_public(conn, tag['tag_id'])
+            }
 
     return render_template(
         'viewInput.html',
         input=input_object,
         tags=tags,
         file=file,
+        can_edit=can_edit,
+        public_tag_ids=public_tag_ids,
         page_title='View Item'
         )
 
-@app.route('/delete_input/<input_id>/' , methods=['POST'])
+@app.route('/delete_input/<input_id>/', methods=['POST'])
 def delete_project(input_id):
     '''Deletes an input and its associated file attachment (if any) owned by the logged-in user.'''
     sid = session.get('sid')
@@ -222,6 +245,16 @@ def delete_project(input_id):
         return redirect(url_for('home'))
     
     with dbi.connect() as conn:
+        conn.begin()
+        shr.lock_owner(conn, sid)
+        access = shr.get_item_ownerinfo(conn, input_id, sid)
+        if access is None or access['owner_sid'] != sid:
+            flash('Error: item unavailable')
+            return redirect(url_for('view_input', input_id=input_id))
+        if access['permission'] == 'public':
+            flash('Error: item marked public and cannot be deleted by you.')
+            return redirect(url_for('view_input', input_id=input_id))
+        
         input_object = sch.get_object_from_input(conn, sid, input_id)
         #don't allow for nonexisting input query
         if input_object is None:
@@ -254,11 +287,20 @@ def editInput(input_id):
         return redirect(url_for('home'))
     
     with dbi.connect() as conn:
+        conn.begin()
+        shr.lock_owner(conn, sid)
+
         # None if the item doesn't exist or doesn't belong to this user
         input_object = sch.get_object_from_input(conn, sid, input_id)
         if input_object is None:
             abort(404)
 
+        #checks access info of input
+        access = shr.get_item_ownerinfo(conn, input_id, sid)
+        if access is None or access['permission'] == 'public':
+            flash('Error: item marked public and cannot be deleted by you.')
+            return redirect(url_for('view_input', input_id=input_id))
+            
         old_file = sch.get_uploadedfile_from_input(conn, input_id)
 
         # shows the form filled in with its current values
@@ -318,6 +360,23 @@ def editInput(input_id):
     flash('Item updated successfully.')
     return redirect(url_for('view_input', input_id=input_id))
 
+@app.route('/view_input/<input_id>/share/', methods=['POST'])
+def share_input(input_id):
+    '''Sharing an existing input by changing edit permissions and share to other users of different emails
+    Only the owner of this item can share it.'''
+    sid = session.get('sid')
+    if sid is None:
+        return redirect(url_for('home'))
+
+    with dbi.connect() as conn:
+        conn.begin()
+        shr.lock_owner(conn, sid)
+
+        shr.update_perm(conn, sid, input_id)
+        conn.commit()
+        flash('Item is now public and read-only.')
+    return redirect(url_for('view_input', input_id=input_id))
+            
 @app.route('/download_file/<int:file_id>')
 def download_file(file_id):
     '''Send an attachment owned by the logged-in user
@@ -351,11 +410,18 @@ def edit_tag(tag_id):
         return redirect(url_for('home'))
         
     with dbi.connect() as conn:
+        conn.begin()
+        shr.lock_owner(conn, sid)
+
         #get tag. none if the tag doesn't exist or belongs to another user
         tag=tgh.get_user_tag(conn, sid, tag_id)
         if tag is None:
-            abort(404)
-        
+            flash('Tag not exist')
+            return redirect(url_for('manage_tags'))
+        if shr.tag_is_public(conn, tag_id):
+            flash('Tag is related to a public item, cannot be edited')
+            return redirect(url_for('manage_tags'))
+
         #GET display edit form
         if request.method == 'GET':
             return render_template('editTag.html',tag=tag,page_title='Edit Tag')
@@ -408,10 +474,17 @@ def delete_tag(tag_id):
         return redirect(url_for('home'))
         
     with dbi.connect() as conn:
+        conn.begin()
+        shr.lock_owner(conn, sid)
+
         #get tag. None if the tag doesn't exist or belongs to another user
         tag=tgh.get_user_tag(conn, sid, tag_id)
         if not tag:
-            abort(404)
+            flash('Tag not exist')
+            return redirect(url_for('manage_tags'))
+        if shr.tag_is_public(conn, tag_id):
+            flash('Tag is related to a public item, cannot be deleted')
+            return redirect(url_for('manage_tags'))
 
         tgh.delete_tag_link(conn, tag_id)
         tgh.delete_tag_object(conn, sid, tag_id)
@@ -458,43 +531,57 @@ def file_upload():
         flash('Upload a file or paste some text.', 'error')
         return redirect(url_for('file_upload'))
 
-    conn = dbi.connect()
     stored_name = None
-    try:
-        if has_file:
-            original_name, stored_name = fuh.save_file(f, app.config['UPLOADS'])
+    with dbi.connect() as conn:
+        try:
+            if has_file:
+                original_name, stored_name = fuh.save_file(f, app.config['UPLOADS'])
 
-        # find the course or create a new one
-        course_id = fuh.get_or_create_course(conn, sid, course_number)
+            # find the course or create a new one
+            course_id = fuh.get_or_create_course(conn, sid, course_number)
 
-        # record the term
-        fuh.add_course_membership(conn, sid, course_id, term)
+            # record the term
+            fuh.add_course_membership(conn, sid, course_id, term)
 
-        #item goes into the input table
-        input_id = fuh.create_item(conn, sid, course_id, name, text_content)
+            #item goes into the input table
+            input_id = fuh.create_item(conn, sid, course_id, name, text_content)
 
-        # uploaded file gets its own row in file_attachment
-        if has_file:
-            fuh.add_file_attachment(
-                conn, input_id, original_name, stored_name, f.mimetype, app.config['UPLOADS'])
+            # uploaded file gets its own row in file_attachment
+            if has_file:
+                fuh.add_file_attachment(
+                    conn, input_id, original_name, stored_name, f.mimetype, app.config['UPLOADS'])
 
-        # link the tags to the item
-        fuh.add_tags(conn, sid, input_id, tags)
-        conn.commit()
-    except Exception as err:
-        conn.rollback()
-        if stored_name is not None:
-            fuh.remove_stored_file(app.config['UPLOADS'], stored_name)
+            # link the tags to the item
+            fuh.add_tags(conn, sid, input_id, tags)
+            conn.commit()
+        except Exception as err:
+            conn.rollback()
+            if stored_name is not None:
+                fuh.remove_stored_file(app.config['UPLOADS'], stored_name)
 
-        if isinstance(err, pymysql.IntegrityError):
-            flash('Unable to save the item, please submit again.')
-            return redirect(url_for('file_upload'))
-        raise
-    finally:
-        conn.close()
+            if isinstance(err, pymysql.IntegrityError):
+                flash('Unable to save the item, please submit again.')
+                return redirect(url_for('file_upload'))
+            raise
+    
     flash('Successfully created item')
     return redirect(url_for('file_upload'))# point this at the item's page once it exists
 
+@app.route('/shared/')
+def shared_items():
+    '''Handles and displays shared items for a user, both shared by and for current user.'''
+    sid = session.get('sid')
+    if sid is None:
+        flash('Please log in to view shared items.')
+        return redirect(url_for('home'))
+    #get all the shareed items
+    with dbi.connect() as conn:
+        shared_items = shr.find_shared(conn)
+    return render_template(
+        'share.html',
+        items=shared_items,
+        page_title='Shared Items'
+    )
 
 if __name__ == '__main__':
     import sys, os
