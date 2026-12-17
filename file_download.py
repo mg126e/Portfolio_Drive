@@ -4,7 +4,8 @@ Helper function(s) to download existing files
 import cs304dbi as dbi
 
 def get_file_info(conn, sid, file_id):
-    '''Returns the file uploaded(if any) given the user and the file_id'''
+    '''Returns the file uploaded(if any) given the user and the file_id
+    Able to see only if input owned by user or permission being public'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
             select file_attachment.storage_key, file_attachment.original_filename, 
@@ -12,6 +13,6 @@ def get_file_info(conn, sid, file_id):
             from file_attachment
                 inner join input using (input_id)
             where file_attachment.file_id=%s and
-                input.sid=%s''',
+                (i.sid = %s or i.permission = 'public')''',
             [file_id, sid])
         return curs.fetchone()

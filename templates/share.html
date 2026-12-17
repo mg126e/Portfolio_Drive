@@ -1,7 +1,7 @@
 {% extends "baseGreet.html" %}
 {% block main_content %}
 
-<h1>Shared with me</h1>
+<h1>Shared Items</h1>
 
 {% if items %}
     <ul>
@@ -9,13 +9,12 @@
             <li>
                 <a href="{{ url_for('view_input', input_id=item.input_id) }}">{{ item.title }}</a>
 
-                <p>Shared by {{ item.username }}</p>
+                <p>Author: {{ item.username }}</p>
                 <p>Course: {{ item.course_code or 'N/A' }}</p>
             </li>
         {% endfor %}
     </ul>
 {% else %}
-    <p>No items have been shared with you yet.</p>
+    <p>No shared items yet.</p>
 {% endif %}
-
 {% endblock %}

@@ -202,15 +202,18 @@ def view_input(input_id):
         return redirect(url_for('home'))
     
     with dbi.connect() as conn:
-        access = get_item_ownerinfo(conn, input_id, sid)
-        if access is None:
+        info = get_item_ownerinfo(conn, input_id, sid)
+        if info is None:
             abort(404)
+        owner_sid = info['owner_sid']
+        if sid == owner_sid and access['permission'] == 'private':
+            can_edit=1
 
-        input_object = sch.get_object_from_input(conn, sid, input_id)
+        input_object = sch.get_object_from_input(conn, owner_sid, input_id)
         #don't allow for nonexisting input query
         if input_object is None:
             abort(404)
-        tags = sch.get_tags_from_input(conn, sid, input_id)
+        tags = sch.get_tags_from_input(conn, owner_sid, input_id)
         file = sch.get_uploadedfile_from_input(conn, input_id)
 
     return render_template(
@@ -262,10 +265,18 @@ def editInput(input_id):
         return redirect(url_for('home'))
     
     with dbi.connect() as conn:
+        conn.begin()
+        lock_owner(conn, sid)
+
         # None if the item doesn't exist or doesn't belong to this user
         input_object = sch.get_object_from_input(conn, sid, input_id)
         if input_object is None:
             abort(404)
+
+        #checks access info of input
+        access = get_item_access(conn, sid, input_id)
+        if access is None or access['permission'] == 'public':
+            abort(403)
 
         old_file = sch.get_uploadedfile_from_input(conn, input_id)
 
@@ -334,37 +345,21 @@ def share_input(input_id):
     if sid is None:
         return redirect(url_for('home'))
 
-    email = request.form.get('email', '').strip()
+    #checks if form submission has the correct CSRF token
+    token = request.form.get('csrf_token', '')
+    expected = session.get('share_csrf', '')
+    if not expected or not secrets.compare_digest(token.encode(), expected.encode()):
+        abort(400)
+
     with dbi.connect() as conn:
         conn.begin()
         lock_owner(conn, sid)
 
-        #check if is the owner of item sharing
-        item = sch.get_object_from_input(conn, sid, input_id)
-        if item is None:
-            flash('Only ownder of this item can share')
-            return redirect(url_for('view_input', input_id=input_id))
-        
-        with dbi.dict_cursor(conn) as curs:
-            try:
-                recip_user = shr.get_sid_from_email(conn, email)
-                # if not found
-                if recip_user is None:
-                    flash('User not found.')
-                    return redirect(url_for('view_input', input_id=input_id))
-                # if is current user
-                if recip_user['sid']==sid:
-                    flash('Please select an user other than yourself')
-                    return redirect(url_for('view_input', input_id=input_id))
-                
-                shr.share_to_user(conn, recip_user['sid'], input_id)
-                shr.clear_editable(conn, recip_user['sid'], input_id)
-                conn.commit()
-                flash('Item shared successfully.')
-                return redirect(url_for('view_input', input_id=input_id))
-            except..
+        shr.update_perm(conn, sid, input_id)
+        conn.commit()
+        flash('Item is now public and read-only.')
+    return redirect(url_for('view_input', input_id=input_id))
             
-
 @app.route('/download_file/<int:file_id>')
 def download_file(file_id):
     '''Send an attachment owned by the logged-in user
@@ -398,11 +393,18 @@ def edit_tag(tag_id):
         return redirect(url_for('home'))
         
     with dbi.connect() as conn:
+        conn.begin()
+        lock_owner(conn, sid)
+
         #get tag. none if the tag doesn't exist or belongs to another user
         tag=tgh.get_user_tag(conn, sid, tag_id)
         if tag is None:
-            abort(404)
-        
+            flash('Tag not exist')
+            redirect(url_for('manage_tags'))
+        if tag_is_public(conn, tag_id):
+            flash('Tag related to a public item, cannot be edited')
+            redirect(url_for('manage_tags'))
+
         #GET display edit form
         if request.method == 'GET':
             return render_template('editTag.html',tag=tag,page_title='Edit Tag')
@@ -455,10 +457,17 @@ def delete_tag(tag_id):
         return redirect(url_for('home'))
         
     with dbi.connect() as conn:
+        conn.begin()
+        lock_owner(conn, sid)
+
         #get tag. None if the tag doesn't exist or belongs to another user
         tag=tgh.get_user_tag(conn, sid, tag_id)
         if not tag:
-            abort(404)
+            flash('Tag not exist')
+            redirect(url_for('manage_tags'))
+        if tag_is_public(conn, tag_id):
+            flash('Tag related to a public item, cannot be deleted')
+            redirect(url_for('manage_tags'))
 
         tgh.delete_tag_link(conn, tag_id)
         tgh.delete_tag_object(conn, sid, tag_id)
