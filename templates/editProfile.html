@@ -16,7 +16,7 @@
         <input type="text" id="major2" name="major2" value="{{ major2 }}"></label><br>
 
         <label for="grad_year">Graduation Year:
-        <input type="text" id="grad_year" name="grad_year" value="{{ info.graduation_year }}"></label><br>
+        <input type="text" id="grad_year" name="grad_year" value="{{ info.graduation_year }}" pattern="^[0-9]*$"></label><br>
         
         <input type="submit" value="Save Changes">
     </form>
