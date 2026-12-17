@@ -530,40 +530,39 @@ def file_upload():
         flash('Upload a file or paste some text.', 'error')
         return redirect(url_for('file_upload'))
 
-    conn = dbi.connect()
     stored_name = None
-    try:
-        if has_file:
-            original_name, stored_name = fuh.save_file(f, app.config['UPLOADS'])
+    with dbi.connect as conn:
+        try:
+            if has_file:
+                original_name, stored_name = fuh.save_file(f, app.config['UPLOADS'])
 
-        # find the course or create a new one
-        course_id = fuh.get_or_create_course(conn, sid, course_number)
+            # find the course or create a new one
+            course_id = fuh.get_or_create_course(conn, sid, course_number)
 
-        # record the term
-        fuh.add_course_membership(conn, sid, course_id, term)
+            # record the term
+            fuh.add_course_membership(conn, sid, course_id, term)
 
-        #item goes into the input table
-        input_id = fuh.create_item(conn, sid, course_id, name, text_content)
+            #item goes into the input table
+            input_id = fuh.create_item(conn, sid, course_id, name, text_content)
 
-        # uploaded file gets its own row in file_attachment
-        if has_file:
-            fuh.add_file_attachment(
-                conn, input_id, original_name, stored_name, f.mimetype, app.config['UPLOADS'])
+            # uploaded file gets its own row in file_attachment
+            if has_file:
+                fuh.add_file_attachment(
+                    conn, input_id, original_name, stored_name, f.mimetype, app.config['UPLOADS'])
 
-        # link the tags to the item
-        fuh.add_tags(conn, sid, input_id, tags)
-        conn.commit()
-    except Exception as err:
-        conn.rollback()
-        if stored_name is not None:
-            fuh.remove_stored_file(app.config['UPLOADS'], stored_name)
+            # link the tags to the item
+            fuh.add_tags(conn, sid, input_id, tags)
+            conn.commit()
+        except Exception as err:
+            conn.rollback()
+            if stored_name is not None:
+                fuh.remove_stored_file(app.config['UPLOADS'], stored_name)
 
-        if isinstance(err, pymysql.IntegrityError):
-            flash('Unable to save the item, please submit again.')
-            return redirect(url_for('file_upload'))
-        raise
-    finally:
-        conn.close()
+            if isinstance(err, pymysql.IntegrityError):
+                flash('Unable to save the item, please submit again.')
+                return redirect(url_for('file_upload'))
+            raise
+    
     flash('Successfully created item')
     return redirect(url_for('file_upload'))# point this at the item's page once it exists
 
