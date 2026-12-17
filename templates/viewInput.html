@@ -91,8 +91,9 @@
         <form class="delete-link" action="{{ url_for('delete_project', input_id=input.input_id) }}" 
             method="post" 
             onsubmit="return confirm('Delete this item and all the tags associated with it that are linked with no other items? This cannot be undone.');">
-        <button type="submit">Delete</button>
-    </form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Delete</button>
+        </form>
     {% endif %}
 </div>
 
