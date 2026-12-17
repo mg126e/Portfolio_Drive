@@ -212,7 +212,7 @@ def view_input(input_id):
         page_title='View Item'
         )
 
-@app.route('/delete_input/<input_id>/')
+@app.route('/delete_input/<input_id>/' , methods=['POST'])
 def delete_project(input_id):
     '''Deletes an input and its associated file attachment (if any) owned by the logged-in user.'''
     sid = session.get('sid')

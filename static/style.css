@@ -173,6 +173,76 @@ form {
     margin-right: auto;
 }
 
+#registerform {
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 24px;
+    gap: 50px;
+    border-radius: 12px;
+}
+
+#login-inputs #register-inputs {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    gap: 50px;
+}
+
+.bottom-input-buttons {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* strip your general form styling from this form */
+form.delete-link {
+    all: unset;
+}
+
+.return-link a,
+.delete-link button {
+    all: unset;
+    display: inline-block;
+    box-sizing: border-box;
+    padding: 0.6em 1.2em;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.return-link a {
+    background-color: #89b3ed;
+    color: black;
+}
+
+.return-link a:hover {
+    background-color: #6487bf;
+}
+
+.delete-link button {
+    background-color: #fb8d8d;
+    color: rgb(0, 0, 0);
+}
+
+.delete-link button:hover {
+    background-color: #c16868;
+}
+
+.return-link a:focus-visible,
+.delete-link button:focus-visible {
+    outline: 2px solid #111827;
+    outline-offset: 2px;
+}
+
 /* stylling most recent projects on main */
 #most_recent_box {
     margin-top: 25px;

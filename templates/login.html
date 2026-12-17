@@ -1,6 +1,7 @@
 {% extends "baseGreet.html" %}
 
 {% block nav %}
+<h1>Project Drive</h1>
 <nav>
     <ul>
         <li><a href="{{url_for('register')}}"> register </a> </li>
@@ -13,8 +14,10 @@
 
 
 <form id="registerform" action="{{url_for('login')}}" method="post">
-    <label>Email: <input type="text" name="email" required="" pattern="^\w+@\w+\.edu$"></label>
-    <label>Password: <input type="password" name="password" required=""></label>
+    <div id="login-inputs">
+        <label>Email: <input type="text" name="email" required="" pattern="^\w+@\w+\.edu$"></label>
+        <label>Password: <input type="password" name="password" required=""></label>
+    </div>
     <button type="submit">login</button>
 </form>
 
