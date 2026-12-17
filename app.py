@@ -566,33 +566,6 @@ def file_upload():
     flash('Successfully created item')
     return redirect(url_for('file_upload'))# point this at the item's page once it exists
 
-@app.route('/view_input/<input_id>/unshare/', methods=['POST'])
-def unshare_input(input_id):
-    sid = session.get('sid')
-    if sid is None:
-        return redirect(url_for('home'))
-
-    with dbi.connect() as conn:
-        conn.begin()
-        shr.lock_owner(conn, sid)
-
-        access = shr.get_item_ownerinfo(conn, input_id, sid)
-
-        if access is None or access['owner_sid'] != sid:
-            abort(403)
-
-        with dbi.dict_cursor(conn) as curs:
-            curs.execute('''
-                update input
-                set permission = 'private'
-                where input_id = %s and sid = %s
-            ''', [input_id, sid])
-
-        conn.commit()
-
-    flash('Item is now private.')
-    return redirect(url_for('view_input', input_id=input_id))
-
 @app.route('/shared/')
 def shared_items():
     '''Handles and displays shared items for a user, both shared by and for current user.'''
