@@ -231,14 +231,22 @@ def editInput(input_id):
 
         # shows the form filled in with its current values
         if request.method == 'GET':
+            current_tags = sch.get_tags_from_input(conn, sid, input_id)
+            tags_text = ', '.join(t['name'] for t in current_tags)
             return render_template('editInput.html',
                                    input=input_object,
                                    file=old_file,
+                                   tags_text=tags_text,
                                    page_title='Edit Item')
         # read the form
         course_number = request.form['course_number'].strip()
         name = request.form['name'].strip()
         text_content = request.form.get('text_content', '')
+        # the tags field has every tag the item should have after saving
+        tags = fuh.parse_tags(request.form.get('tags',''))
+        if any(len(t) > 50 for t in tags):
+            flash ('Each tag must be 50 characters or less.', 'error')
+            return redirect(url_for('editInput', input_id=input_id))
         f = request.files.get('file')
         has_new_file = f is not None and f.filename != ''
         remove_file = request.form.get('remove_file') == 'on'
@@ -258,6 +266,7 @@ def editInput(input_id):
             # find the course or create it (same helper the upload form uses)
             course_id = fuh.get_or_create_course(conn, sid, course_number)
             fuh.update_item(conn, sid, input_id, course_id, name, text_content)
+            fuh.update_item_tags(conn, sid, input_id, tags)
             if has_new_file:
                 #new upload replaces the old attachment or adds the first one
                 original_name, new_stored_name = fuh.save_file(f, app.config['UPLOADS'])
