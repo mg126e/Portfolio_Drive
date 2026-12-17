@@ -24,11 +24,14 @@ def get_tags_with_counts(conn, sid):
             select tag.tag_id, tag.name, tag.description,
                 count(input_to_tag.input_id) as num
             from tag
-                left join input_to_tag using (tag_id)
-            where tag.sid = %s
+                inner join input_to_tag using (tag_id)
+                inner join input using (input_id)
+            where tag.sid = %s 
+                and input.sid = %s 
+                and input.permission = 'private'
             group by tag.tag_id, tag.name, tag.description
             order by tag.name''',
-            [sid])
+            [sid, sid])
         return curs.fetchall()
 
 def get_user_tag(conn, sid, tag_id):

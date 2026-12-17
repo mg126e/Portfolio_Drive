@@ -417,7 +417,7 @@ def edit_tag(tag_id):
         if tag is None:
             flash('Tag not exist')
             return redirect(url_for('manage_tags'))
-        if tag_is_public(conn, tag_id):
+        if shr.tag_is_public(conn, tag_id):
             flash('Tag is related to a public item, cannot be edited')
             return redirect(url_for('manage_tags'))
 
@@ -481,7 +481,7 @@ def delete_tag(tag_id):
         if not tag:
             flash('Tag not exist')
             return redirect(url_for('manage_tags'))
-        if tag_is_public(conn, tag_id):
+        if shr.tag_is_public(conn, tag_id):
             flash('Tag is related to a public item, cannot be deleted')
             return redirect(url_for('manage_tags'))
 
