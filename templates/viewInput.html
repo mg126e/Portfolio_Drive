@@ -92,8 +92,8 @@
             method="post" 
             onsubmit="return confirm('Delete this item and all the tags associated with it that are linked with no other items? This cannot be undone.');">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">Delete</button>
-    </form>
+            <button type="submit">Delete</button>
+        </form>
     {% endif %}
 </div>
 
