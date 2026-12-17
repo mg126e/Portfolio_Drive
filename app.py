@@ -308,9 +308,10 @@ def download_file(file_id):
         download_name=file['original_filename']
     )
 
-@app.route('/view_input/<input_id>/edit_tag/<tag_id>', methods=['GET', 'POST'])
-def edit_tag(input_id, tag_id):
-    '''Display and handle the form for editing a tag for a specific input'''
+@app.route('/tags/<int:tag_id>/edit/', methods=['GET', 'POST'])
+def edit_tag(tag_id):
+    '''Display and handle the form for renaming a tag or changing its description.
+    the change applies to every item that has the tag.'''
     #get current user
     sid = session.get('sid')
     if sid is None:
@@ -318,37 +319,56 @@ def edit_tag(input_id, tag_id):
         return redirect(url_for('home'))
         
     with dbi.connect() as conn:
-        #get tag
-        tag=tgh.get_tag_object(conn, sid, input_id, tag_id)
-        if not tag:
+        #get tag. none if the tag doesn't exist or belongs to another user
+        tag=tgh.get_user_tag(conn, sid, tag_id)
+        if tag is None:
             abort(404)
         
         #GET display edit form
         if request.method == 'GET':
-            return render_template('editTag.html',tag=tag,input_id=input_id,page_title='Edit Tag')
+            return render_template('editTag.html',tag=tag,page_title='Edit Tag')
 
         #POST
         #get user input
-        new_name = request.form.get('name').strip()
-        new_description = request.form.get('description').strip()
+        new_name = request.form.get('name').strip().lower()
+        new_description = request.form.get('description', '').strip()
         #check new name
         if not new_name:
-            flash('Please enter a valid new username or click cancel')
-            return redirect(url_for('edit_tag', input_id=input_id, tag_id=tag_id))
-
-        #update tag name and description, error if tags already exist
+            flash('Please enter a valid new username or click cancel', 'error')
+            return redirect(url_for('edit_tag', tag_id=tag_id))
+        if ',' in new_name:
+            flash('A tag cannot contain a comma.', 'error')
+            return redirect(url_for('edit_tag', tag_id=tag_id))
+        if len(new_name)>50:
+            flash('A tag name must be 50 hcaracters or fewer.', 'error')
+            return redirect(url_for('edit_tag', tag_id=tag_id))
+        
+        #update tag, error if the user already has a tag with that name
         try:
             tgh.update_tag(conn, sid, tag_id, new_name, new_description)
-        except pymysql.IntegrityError as err: #if tag of the same name already exists
+        except pymysql.IntegrityError: #if tag of the same name already exists
             conn.rollback()
-            flash('Tag of the same name already exists, choose a different name!')
-            return redirect(url_for('edit_tag', input_id=input_id, tag_id=tag_id))
-        flash('Tag updated successfully.')
-        return redirect(url_for('view_input', input_id=input_id))
+            flash('You already have a tag with that name. Please choose a different name!')
+            return redirect(url_for('edit_tag', tag_id=tag_id))
+        flash('Tag updated successfully for all items.')
+        return redirect(url_for('manage_tags'))
 
-@app.route('/view_input/<input_id>/delete_tag/<tag_id>', methods=['POST'])
-def delete_tag(input_id, tag_id):
-    '''Deletes a tag and removes its links from every input'''
+@app.route('/tags/')
+def manage_tags():
+    '''Lists all of the user's tags with how many items use each one. With this info,
+    a tag can be deleted from every item it is on'''
+    sid = session.get('sid')
+    if sid is None:
+        flash('Please log in to manage tags.')
+        return redirect(url_for('home'))
+
+    with dbi.connect() as conn:
+        tags = tgh.get_tags_with_counts(conn, sid)
+    return render_template('manageTags.html', tags=tags, page_title='Manage Tags')
+
+@app.route('/tags/<int:tag_id>/delete/', methods=['POST'])
+def delete_tag(tag_id):
+    '''Deletes a tag and removes its links from every item'''
     #get current user
     sid = session.get('sid')
     if sid is None:
@@ -356,16 +376,16 @@ def delete_tag(input_id, tag_id):
         return redirect(url_for('home'))
         
     with dbi.connect() as conn:
-        #get tag
+        #get tag. None if the tag doesn't exist or belongs to another user
         tag=tgh.get_tag_object(conn, sid, input_id, tag_id)
         if not tag:
             abort(404)
 
         tgh.delete_tag_link(conn, tag_id)
         tgh.delete_tag_object(conn, sid, tag_id)
-        conn.commit() #commit altogether two changes
-    flash('Tag deleted successfully for all inputs.')
-    return redirect(url_for('view_input', input_id=input_id))
+        conn.commit() #commit both changes together
+    flash('Tag deleted successfully for all items.')
+    return redirect(url_for('manage_tags'))
 
 @app.route('/upload/', methods=['POST', 'GET'])
 def file_upload():
