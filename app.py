@@ -202,29 +202,40 @@ def view_input(input_id):
         return redirect(url_for('home'))
     
     with dbi.connect() as conn:
-        info = get_item_ownerinfo(conn, input_id, sid)
-        if info is None:
-            abort(404)
-        owner_sid = info['owner_sid']
-        if sid == owner_sid and access['permission'] == 'private':
-            can_edit=1
+        #insepct ownership of item
+        access = get_item_ownerinfo(conn, input_id, sid)
+        if access is None:
+            flash('Error: item does not exist.')
+            return redirect(url_for('home'))
+        owner_sid = access['owner_sid']
+        can_edit = (sid == owner_sid and access['permission'] == 'private')
 
         input_object = sch.get_object_from_input(conn, owner_sid, input_id)
         #don't allow for nonexisting input query
         if input_object is None:
-            abort(404)
+            flash('Error: item does not exist.')
+            return redirect(url_for('home'))
         tags = sch.get_tags_from_input(conn, owner_sid, input_id)
         file = sch.get_uploadedfile_from_input(conn, input_id)
+
+        public_tag_ids = set()
+        if can_eedit:
+            public_tag_ids={tag['tag_id'] 
+                for tag in tags
+                if shr.tag_is_public(conn, tag['tag_id'])
+            }
 
     return render_template(
         'viewInput.html',
         input=input_object,
         tags=tags,
         file=file,
+        can_edit=can_edit,
+        public_tag_ids=public_tag_ids,
         page_title='View Item'
         )
 
-@app.route('/delete_input/<input_id>/')
+@app.route('/delete_input/<input_id>/', methods=['POST'])
 def delete_project(input_id):
     '''Deletes an input and its associated file attachment (if any) owned by the logged-in user.'''
     sid = session.get('sid')
@@ -233,6 +244,16 @@ def delete_project(input_id):
         return redirect(url_for('home'))
     
     with dbi.connect() as conn:
+        conn.begin()
+        lock_owner(conn, sid)
+        access = get_item_access(conn, sid, input_id)
+        if access is None or access['owner_sid'] != sid:
+            flash('Error: item unavailable')
+            return redirect(url_for('view_input', input_id=input_id))
+        if access['permission'] == 'public':
+            flash('Error: item marked public and cannot be deleted by you.')
+            return redirect(url_for('view_input', input_id=input_id))
+        
         input_object = sch.get_object_from_input(conn, sid, input_id)
         #don't allow for nonexisting input query
         if input_object is None:
@@ -345,12 +366,6 @@ def share_input(input_id):
     if sid is None:
         return redirect(url_for('home'))
 
-    #checks if form submission has the correct CSRF token
-    token = request.form.get('csrf_token', '')
-    expected = session.get('share_csrf', '')
-    if not expected or not secrets.compare_digest(token.encode(), expected.encode()):
-        abort(400)
-
     with dbi.connect() as conn:
         conn.begin()
         lock_owner(conn, sid)
@@ -400,10 +415,10 @@ def edit_tag(tag_id):
         tag=tgh.get_user_tag(conn, sid, tag_id)
         if tag is None:
             flash('Tag not exist')
-            redirect(url_for('manage_tags'))
+            return redirect(url_for('manage_tags'))
         if tag_is_public(conn, tag_id):
-            flash('Tag related to a public item, cannot be edited')
-            redirect(url_for('manage_tags'))
+            flash('Tag is related to a public item, cannot be edited')
+            return redirect(url_for('manage_tags'))
 
         #GET display edit form
         if request.method == 'GET':
@@ -464,10 +479,10 @@ def delete_tag(tag_id):
         tag=tgh.get_user_tag(conn, sid, tag_id)
         if not tag:
             flash('Tag not exist')
-            redirect(url_for('manage_tags'))
+            return redirect(url_for('manage_tags'))
         if tag_is_public(conn, tag_id):
-            flash('Tag related to a public item, cannot be deleted')
-            redirect(url_for('manage_tags'))
+            flash('Tag is related to a public item, cannot be deleted')
+            return redirect(url_for('manage_tags'))
 
         tgh.delete_tag_link(conn, tag_id)
         tgh.delete_tag_object(conn, sid, tag_id)
@@ -560,7 +575,7 @@ def shared_items():
         return redirect(url_for('home'))
     #get all the shareed items
     with dbi.connect() as conn:
-        shared_items = shr.find_shared(conn, sid)
+        shared_items = shr.find_shared(conn)
     return render_template(
         'share.html',
         items=shared_items,

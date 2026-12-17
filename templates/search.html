@@ -6,6 +6,8 @@
     Search tags or titles:
 </h1>
 <form id="search-form" method="GET" action="{{ url_for('search')}}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
     <fieldset class="toggle-group">
         <legend>Search by:</legend>
         <input type="radio" id="opt-tag" name="query_type" value="tag" required 
@@ -29,8 +31,6 @@
             ie. A, B, c
         </p>
     </div>
-
-
 </form>
 
 

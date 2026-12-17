@@ -12,6 +12,8 @@
 <h1>Register</h1>
 
 <form id="registerform" action="{{url_for('register')}}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    
     <label>Email: <input type="text" name="email" required="" pattern="^\w+@\w+\.edu$"></label>
     <label>Username: <input type="text" name="username" required=""></label>
     <label>Password: <input type="password" name="password1" required=""></label>

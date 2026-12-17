@@ -6,6 +6,8 @@
 <p>Changes here apply to every item that has this tag!</p>
 
 <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    
     <label for="name">Tag name:</label>
     <input type="text" id="name" name="name" maxlength="50" value="{{ tag.name }}" required>
 

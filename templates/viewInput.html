@@ -7,7 +7,7 @@
     {% if can_edit %}
         <a href= "{{ url_for('editInput', input_id=input.input_id) }}"
             style = "display: inline-flex; align-items: center; gap: 8px">
-            <image src="{{url_for('static', filename='image/pencil.svg')}}"
+            <img src="{{url_for('static', filename='image/pencil.svg')}}"
                 alt="pencil to edit"
                 width="20"
                 height="20">
@@ -15,7 +15,7 @@
         </a>
 
         <form method="post" action="{{ url_for('share_input', input_id=input.input_id) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit">Share publicly</button>
         </form>
     {% else %}
@@ -87,11 +87,10 @@
 </div>
 
 {% if can_edit %}
-    <div class="delete-link">
-        <a href="{{ url_for('delete_project', input_id=input.input_id) }}">
-            Delete
-        </a>
-    </div>
+    <form method="post" action="{{ url_for('delete_project', input_id=input.input_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Delete</button>
+    </form>
 {% endif %}
 
 {% endblock %}

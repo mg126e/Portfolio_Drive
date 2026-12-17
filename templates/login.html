@@ -13,6 +13,7 @@
 
 
 <form id="registerform" action="{{url_for('login')}}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>Email: <input type="text" name="email" required="" pattern="^\w+@\w+\.edu$"></label>
     <label>Password: <input type="password" name="password" required=""></label>
     <button type="submit">login</button>

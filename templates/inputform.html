@@ -5,6 +5,7 @@
 
 <form id="upload-form" method="post" action="{{ url_for('file_upload') }}"
       enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     <p><label>Title:
         <input required type="text" name="name" placeholder="e.g. Lab 9 (Rate of Photosynthesis)">
