@@ -203,7 +203,7 @@ def view_input(input_id):
     
     with dbi.connect() as conn:
         #insepct ownership of item
-        access = get_item_ownerinfo(conn, input_id, sid)
+        access = shr.get_item_ownerinfo(conn, input_id, sid)
         if access is None:
             flash('Error: item does not exist.')
             return redirect(url_for('home'))
@@ -219,7 +219,7 @@ def view_input(input_id):
         file = sch.get_uploadedfile_from_input(conn, input_id)
 
         public_tag_ids = set()
-        if can_eedit:
+        if can_edit:
             public_tag_ids={tag['tag_id'] 
                 for tag in tags
                 if shr.tag_is_public(conn, tag['tag_id'])
@@ -245,8 +245,8 @@ def delete_project(input_id):
     
     with dbi.connect() as conn:
         conn.begin()
-        lock_owner(conn, sid)
-        access = get_item_access(conn, sid, input_id)
+        shr.lock_owner(conn, sid)
+        access = shr.get_item_ownerinfo(conn, input_id, sid)
         if access is None or access['owner_sid'] != sid:
             flash('Error: item unavailable')
             return redirect(url_for('view_input', input_id=input_id))
@@ -287,7 +287,7 @@ def editInput(input_id):
     
     with dbi.connect() as conn:
         conn.begin()
-        lock_owner(conn, sid)
+        shr.lock_owner(conn, sid)
 
         # None if the item doesn't exist or doesn't belong to this user
         input_object = sch.get_object_from_input(conn, sid, input_id)
@@ -295,10 +295,11 @@ def editInput(input_id):
             abort(404)
 
         #checks access info of input
-        access = get_item_access(conn, sid, input_id)
+        access = shr.get_item_ownerinfo(conn, input_id, sid)
         if access is None or access['permission'] == 'public':
-            abort(403)
-
+            flash('Error: item marked public and cannot be deleted by you.')
+            return redirect(url_for('view_input', input_id=input_id))
+            
         old_file = sch.get_uploadedfile_from_input(conn, input_id)
 
         # shows the form filled in with its current values
@@ -368,7 +369,7 @@ def share_input(input_id):
 
     with dbi.connect() as conn:
         conn.begin()
-        lock_owner(conn, sid)
+        shr.lock_owner(conn, sid)
 
         shr.update_perm(conn, sid, input_id)
         conn.commit()
@@ -409,7 +410,7 @@ def edit_tag(tag_id):
         
     with dbi.connect() as conn:
         conn.begin()
-        lock_owner(conn, sid)
+        shr.lock_owner(conn, sid)
 
         #get tag. none if the tag doesn't exist or belongs to another user
         tag=tgh.get_user_tag(conn, sid, tag_id)
@@ -473,7 +474,7 @@ def delete_tag(tag_id):
         
     with dbi.connect() as conn:
         conn.begin()
-        lock_owner(conn, sid)
+        shr.lock_owner(conn, sid)
 
         #get tag. None if the tag doesn't exist or belongs to another user
         tag=tgh.get_user_tag(conn, sid, tag_id)
@@ -565,6 +566,33 @@ def file_upload():
         conn.close()
     flash('Successfully created item')
     return redirect(url_for('file_upload'))# point this at the item's page once it exists
+
+@app.route('/view_input/<input_id>/unshare/', methods=['POST'])
+def unshare_input(input_id):
+    sid = session.get('sid')
+    if sid is None:
+        return redirect(url_for('home'))
+
+    with dbi.connect() as conn:
+        conn.begin()
+        shr.lock_owner(conn, sid)
+
+        access = shr.get_item_ownerinfo(conn, input_id, sid)
+
+        if access is None or access['owner_sid'] != sid:
+            abort(403)
+
+        with dbi.dict_cursor(conn) as curs:
+            curs.execute('''
+                update input
+                set permission = 'private'
+                where input_id = %s and sid = %s
+            ''', [input_id, sid])
+
+        conn.commit()
+
+    flash('Item is now private.')
+    return redirect(url_for('view_input', input_id=input_id))
 
 @app.route('/shared/')
 def shared_items():

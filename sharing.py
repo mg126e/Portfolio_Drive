@@ -9,11 +9,11 @@ def get_item_ownerinfo(conn, input_id, sid):
     '''Retrieves user and permission information for an input_id'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
-            select sid as owner sid, permission
+            select sid as owner_sid, permission
             from input
             where input_id = %s and 
-                (sid = %s or permission = 'public')
-        ''', [input_id, sid])
+                (sid = %s or permission = 'public')''',
+            [input_id, sid])
         return curs.fetchone()
 
 def tag_is_public(conn, tag_id):
@@ -40,14 +40,20 @@ def lock_owner(conn, sid):
 def update_perm(conn, sid, input_id):
     '''Share the item by updating the input permission field inside the input table to public.
     Caller needs to commit()'''
-    curs.execute('''
-        update input
-        set permission = 'public'
-        where input_id = %s and sid = %s
-    ''', [input_id, sid])
-    #if nothing updated
-    if curs.rowcount == 0:
-        abort(404)
+    with dbi.dict_cursor(conn) as curs:
+        #first check it is exists
+        curs.execute('''
+            select input_id from input
+            where input_id = %s and sid = %s
+        ''', [input_id, sid])
+        if curs.fetchone() is None:
+            abort(404)
+        #if paasses the check, actually update
+        curs.execute('''
+            update input
+            set permission = 'public'
+            where input_id = %s and sid = %s
+        ''', [input_id, sid])
 
 def find_shared(conn):
     '''Get all public items.'''
@@ -57,6 +63,6 @@ def find_shared(conn):
             from input
                 inner join student using (sid)
                 left join course using (course_id)
-            where i.permission = 'public'
+            where input.permission = 'public'
             order by input.updated_at desc''')
         return curs.fetchall()

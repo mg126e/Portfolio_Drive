@@ -1,25 +1,26 @@
 {% extends "baseGreet.html" %}
 {% block main_content %}
 
-<div style="display: flex; align-items: center; gap: 50px">
-    <h1>Viewing Item: {{input.title}}</h1>
+<div class="item-header">
+    <h1>Viewing Item: {{ input.title }}</h1>
 
     {% if can_edit %}
-        <a href= "{{ url_for('editInput', input_id=input.input_id) }}"
-            style = "display: inline-flex; align-items: center; gap: 8px">
-            <img src="{{url_for('static', filename='image/pencil.svg')}}"
-                alt="pencil to edit"
-                width="20"
-                height="20">
-            Edit {{input.title}}
-        </a>
+        <div class="item-actions">
+            <a class="edit-item-link"
+               href="{{ url_for('editInput', input_id=input.input_id) }}">
+                <img src="{{ url_for('static', filename='image/pencil.svg') }}"
+                     alt="" width="16" height="16">
+                Edit
+            </a>
 
-        <form method="post" action="{{ url_for('share_input', input_id=input.input_id) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit">Share publicly</button>
-        </form>
+            <form class="share-form" method="post"
+                  action="{{ url_for('share_input', input_id=input.input_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Share publicly</button>
+            </form>
+        </div>
     {% else %}
-        <p>Public item · Read only</p>
+        <p class="read-only-label">Public item · Read only</p>
     {% endif %}
 </div>
 
@@ -52,6 +53,7 @@
 
                     <form class="delete-tag-form" method="post"
                           action="{{ url_for('delete_tag', input_id=input.input_id, tag_id=tag.tag_id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="delete-tag-button" title="Delete tag">
                             <img src="{{ url_for('static', filename='image/delete.svg') }}" alt="Delete tag">
                         </button>
@@ -80,17 +82,18 @@
     <p>No files attached.</p>
 {% endif %}
 
-<div class="return-link">
-    <a href="{{ url_for('search') }}">
-        Return to search
-    </a>
-</div>
+<div class="item-footer">
+    <a href="{{ url_for('search') }}">← Return to search</a>
 
-{% if can_edit %}
-    <form method="post" action="{{ url_for('delete_project', input_id=input.input_id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">Delete</button>
-    </form>
-{% endif %}
+    {% if can_edit %}
+        <form class="delete-item-form" method="post"
+              action="{{ url_for('delete_project', input_id=input.input_id) }}"
+              onsubmit="return confirm('Delete this item permanently?');">
+
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Delete item</button>
+        </form>
+    {% endif %}
+</div>
 
 {% endblock %}

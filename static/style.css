@@ -489,3 +489,116 @@ form {
     color: #404040;
     margin: 5px 0 0;
 }
+
+/* Item heading and actions */
+.item-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    max-width: 900px;
+    margin-bottom: 20px;
+    padding-top: 20px;
+}
+
+.item-header h1 {
+    margin: 0;
+}
+
+.item-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* Edit button */
+.edit-item-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: #f4f4f4;
+    color: #121212;
+    text-decoration: none;
+}
+
+/* Remove the default green form box */
+.share-form {
+    margin: 0;
+    padding: 0;
+    width: auto;
+    background: transparent;
+}
+
+/* Share button */
+.share-form button {
+    height: auto;
+    padding: 9px 16px;
+    border: 1px solid #82b593;
+    border-radius: 8px;
+    background-color: #b2dbbf;
+    color: #121212;
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.share-form button:hover {
+    background-color: #9bcca9;
+}
+
+.edit-item-link:hover {
+    background-color: #e5e5e5;
+}
+
+.read-only-label {
+    padding: 6px 12px;
+    border-radius: 20px;
+    background-color: #e8f3eb;
+    color: #285b38;
+    font-size: 0.85rem;
+}
+
+.item-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    max-width: 900px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #ddd;
+}
+
+form.delete-item-form {
+    margin: 0;
+    padding: 0;
+    width: auto;
+    background: transparent;
+}
+
+.delete-item-form button {
+    height: auto;
+    padding: 8px 14px;
+    font: inherit;
+    color: #a32936;
+    background: #fff5f5;
+    border: 1px solid #dca4aa;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.delete-item-form button:hover {
+    background: #a32936;
+    color: white;
+}
+
+.delete-item-form button:focus-visible {
+    outline: 2px solid #a32936;
+    outline-offset: 3px;
+}
