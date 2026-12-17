@@ -408,7 +408,7 @@ def delete_tag(tag_id):
         
     with dbi.connect() as conn:
         #get tag. None if the tag doesn't exist or belongs to another user
-        tag=tgh.get_tag_object(conn, sid, input_id, tag_id)
+        tag=tgh.get_user_tag(conn, sid, tag_id)
         if not tag:
             abort(404)
 
