@@ -19,6 +19,8 @@ def get_profile(conn, curs, sid):
             major1 = ''
         if major2 is None or major2 == "none":
             major2 = ''
+        if row['graduation_year'] is None:
+            row['graduation_year'] = ''
         return True, (major1, major2), row
 
 def update_profile(conn, curs, sid, major1, major2, institution, graduation_year):
@@ -27,6 +29,8 @@ def update_profile(conn, curs, sid, major1, major2, institution, graduation_year
         major1 = None
     if major2 == '':
         major2 = None
+    if graduation_year == '':
+        graduation_year = None
     curs.execute('''
             UPDATE student
             SET major1 = %s, major2 = %s, institution = %s, graduation_year = %s
