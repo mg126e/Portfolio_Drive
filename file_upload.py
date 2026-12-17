@@ -115,5 +115,24 @@ def remove_stored_file(upload_folder, stored_name):
     except FileNotFoundError:
         pass
 
+def delete_project(conn, sid, input_id):
+    '''Deletes an item and its attachment record. The file on disk is not touched.
+    *Caller expected to commit().'''
+    with dbi.dict_cursor(conn) as curs:
+        
+        curs.execute('''select t.tag_id, t.name from input_to_tag it join tag t on it.tag_id = t.tag_id
+                where it.input_id = %s and t.sid = %s''', [input_id, sid])
+        tags = curs.fetchall()
+        
+        curs.execute('''delete from input_to_tag where input_id in
+                        (select input_id from input
+                         where input_id = %s and sid = %s)''', [input_id, sid])
+        curs.execute('''delete from file_attachment where input_id in 
+                        (select input_id from input
+                        where input_id = %s and sid = %s)''',[input_id, sid])
+        curs.execute('delete from input where input_id = %s and sid = %s', [input_id, sid])
+        
+        return tags
+
 
     
