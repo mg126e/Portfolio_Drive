@@ -137,6 +137,7 @@ def editProfile():
     if request.method == 'GET':
         with dbi.connect() as conn:
             with dbi.dict_cursor(conn) as curs:
+                # checks if profile exists and gets majors and profile information
                 profile_exist, majors, row = eph.get_profile(conn, curs, sid)
                 if not profile_exist:
                     flash('Profile not found.')
