@@ -1,0 +1,51 @@
+{% extends "baseGreet.html" %}
+{% block main_content %}
+
+<h1>Manage Tags</h1>
+
+<p>Renaming or deleting a tag here changes it on every item that has this tag.
+    To change the tags on just one item, edit that item instead.
+</p>
+
+{% if tags %}
+<table>
+    <tr>
+        <th>Tag</th>
+        <th>Description</th>
+        <th>Items</th>
+        <th>Edit</th>
+        <th>Delete</th>
+    </tr>
+    {% for tag in tags %}
+    <tr>
+        <td><a href="{{ url_for('search', query=tag.name, query_type='tag')}}">
+        {{ tag.name}}</a></td>
+        <td>{{ tag.description or '' }}</td>
+        <td>{{ tag.num }}</td>
+        <td>
+            <a href="{{ url_for('edit_tag', tag_id=tag.tag_id)}}" title="Rename tag for all items">
+                <img src="{{ url_for('static', filename='image/pencil.svg')}}"
+                    alt="rename tag for all items"
+                    width="15"
+                    height="15">
+            </a>
+        </td>
+
+        <td>
+            <form class="delete-tag-form" method="post"
+                action="{{url_for('delete_tag', tag_id=tag.tag_id)}}"
+                onsubmit="return confirm('Delete this tag from all {{tag.num}} item(s)? This cannot be undone.');">
+                <button type="submit" class="delete-tag-button" title="Delete tag for all items">
+                    <img src="{{ url_for('static', filename='image/delete.svg')}}"
+                        alt="delete tag for all items">
+                </button>
+            </form>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>No tags yet.</p>
+{% endif %}
+
+{% endblock %}
