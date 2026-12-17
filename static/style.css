@@ -489,3 +489,103 @@ form {
     color: #404040;
     margin: 5px 0 0;
 }
+
+/* Manage Tags page */
+
+.manage-tag-list {
+    display: grid;
+    gap: 16px;
+    max-width: 900px;
+    margin-top: 20px;
+}
+
+.manage-tag-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 24px;
+    border: 1px solid #d7e2da;
+    border-left: 8px solid #b2dbbf;
+    border-radius: 10px;
+    background-color: #f9fefa;
+    box-sizing: border-box;
+}
+
+.manage-tag-details {
+    min-width: 0;
+}
+
+.manage-tag-name {
+    color: var(--color-header);
+    font-size: 1.35rem;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.manage-tag-name:hover,
+.manage-tag-name:focus-visible {
+    text-decoration: underline;
+}
+
+.manage-tag-description {
+    margin: 6px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.no-description {
+    font-style: italic;
+}
+
+.manage-tag-count {
+    white-space: nowrap;
+    padding: 3px 13px;
+    border: 1px solid #9bcdb4;
+    border-radius: 999px;
+}
+
+.manage-tag-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 4px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.manage-tag-action:hover,
+.manage-tag-action:focus-visible {
+    background-color: #dcefe2;
+}
+
+.manage-tag-action:focus-visible {
+    outline: 2px solid var(--color-header);
+    outline-offset: 2px;
+}
+
+.manage-tag-action img {
+    display: block;
+    width: 20px;
+    height: 20px;
+}
+
+@media (max-width: 560px) {
+    .manage-tag-card {
+        grid-template-columns: 1fr auto auto;
+        gap: 12px;
+        padding: 16px;
+    }
+
+    .manage-tag-details {
+        grid-column: 1 / -1;
+    }
+
+    .manage-tag-count {
+        grid-column: 1;
+        justify-self: start;
+    }
+}
