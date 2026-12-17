@@ -202,6 +202,10 @@ def view_input(input_id):
         return redirect(url_for('home'))
     
     with dbi.connect() as conn:
+        access = get_item_ownerinfo(conn, input_id, sid)
+        if access is None:
+            abort(404)
+
         input_object = sch.get_object_from_input(conn, sid, input_id)
         #don't allow for nonexisting input query
         if input_object is None:
@@ -342,16 +346,23 @@ def share_input(input_id):
             return redirect(url_for('view_input', input_id=input_id))
         
         with dbi.dict_cursor(conn) as curs:
-            recip_user = get_sid_from_email(conn, email)
-            # if not found
-            if recip_user is None:
-                flash('User not found.')
+            try:
+                recip_user = shr.get_sid_from_email(conn, email)
+                # if not found
+                if recip_user is None:
+                    flash('User not found.')
+                    return redirect(url_for('view_input', input_id=input_id))
+                # if is current user
+                if recip_user['sid']==sid:
+                    flash('Please select an user other than yourself')
+                    return redirect(url_for('view_input', input_id=input_id))
+                
+                shr.share_to_user(conn, recip_user['sid'], input_id)
+                shr.clear_editable(conn, recip_user['sid'], input_id)
+                conn.commit()
+                flash('Item shared successfully.')
                 return redirect(url_for('view_input', input_id=input_id))
-            # if is current user
-            if recip_user['sid']==sid:
-                flash('Please select an user other than yourself')
-                return redirect(url_for('view_input', input_id=input_id))
-            
+            except..
             
 
 @app.route('/download_file/<int:file_id>')

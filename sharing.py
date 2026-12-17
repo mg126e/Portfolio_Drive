@@ -1,17 +1,34 @@
 import cs304dbi as dbi
 
 def get_sid_from_email(conn, email):
+    '''Given a user email, it searches and returns the one linked sid with it'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('select sid from student where email = %s', [email])
         return curs.fetchone
 
-def share_to_user(conn, sid):
+def share_to_user(conn, sid, input_id):
+    '''Share to a user by adding a row inside the auth_users table linked sid
+    with te input_id of item.
+    Caller needs to commit()'''
     with dbi.dict_cursor(conn) as curs:
-        curs.execute('select sid from student where email = %s', [email])
-        return curs.fetchone
+        curs.execute('''
+            insert into auth_users (sid, input_id)
+            values (%s, %s)
+            on duplicate key update sid = sid''',
+            [sid, input_id])
 
+def clear_editable(conn, sid, input_id):
+    '''After sharing to the new user, it clears the editable flag so the non-owner
+    cannot edit.
+    Caller needs to commit()'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            update input
+            set editable = false
+            where input_id = %s and sid = %s''',
+            [input_id, sid])
 
-def get_editability(conn, input_id, sid):
+def get_item_ownerinfo(conn, input_id, sid):
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
             select i.sid as owner_sid, i.editable
