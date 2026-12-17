@@ -8,6 +8,7 @@ items, downloading attachments, and creating items with tags and files.
 from flask import (Flask, render_template, make_response, url_for, abort, request,
                    redirect, flash, session, send_from_directory, jsonify)
 from werkzeug.utils import secure_filename
+from flask_wtf.csrf import CSRFProtect
 app = Flask(__name__)
 from datetime import date # for file_upload
 import pymysql
@@ -27,6 +28,9 @@ import sharing as shr # handles input sharing between users
 
 # we need a secret_key to use flash() and sessions
 app.secret_key = secrets.token_hex()
+# enables CSRF protection
+app.secret_key = secrets.token_hex()
+csrf = CSRFProtect(app)
 
 # This gets us better error messages for certain common request errors
 app.config['TRAP_BAD_REQUEST_ERRORS'] = True
@@ -318,6 +322,38 @@ def editInput(input_id):
     flash('Item updated successfully.')
     return redirect(url_for('view_input', input_id=input_id))
 
+@app.route('/view_input/<input_id>/share/', methods=['POST'])
+def share_input(input_id):
+    '''Sharing an existing input by changing edit permissions and share to other users of different emails
+    Only the owner of this item can share it.'''
+    sid = session.get('sid')
+    if sid is None:
+        return redirect(url_for('home'))
+
+    email = request.form.get('email', '').strip()
+    with dbi.connect() as conn:
+        conn.begin()
+        lock_owner(conn, sid)
+
+        #check if is the owner of item sharing
+        item = sch.get_object_from_input(conn, sid, input_id)
+        if item is None:
+            flash('Only ownder of this item can share')
+            return redirect(url_for('view_input', input_id=input_id))
+        
+        with dbi.dict_cursor(conn) as curs:
+            recip_user = get_sid_from_email(conn, email)
+            # if not found
+            if recip_user is None:
+                flash('User not found.')
+                return redirect(url_for('view_input', input_id=input_id))
+            # if is current user
+            if recip_user['sid']==sid:
+                flash('Please select an user other than yourself')
+                return redirect(url_for('view_input', input_id=input_id))
+            
+            
+
 @app.route('/download_file/<int:file_id>')
 def download_file(file_id):
     '''Send an attachment owned by the logged-in user
@@ -495,6 +531,21 @@ def file_upload():
     flash('Successfully created item')
     return redirect(url_for('file_upload'))# point this at the item's page once it exists
 
+@app.route('/shared/')
+def shared_items():
+    '''Handles and displays shared items for a user, both shared by and for current user.'''
+    sid = session.get('sid')
+    if sid is None:
+        flash('Please log in to view shared items.')
+        return redirect(url_for('home'))
+    #get all the shareed items
+    with dbi.connect() as conn:
+        shared_items = shr.find_shared(conn, sid)
+    return render_template(
+        'share.html',
+        items=shared_items,
+        page_title='Shared Items'
+    )
 
 if __name__ == '__main__':
     import sys, os

@@ -4,3 +4,4 @@ PyMySQL
 passlib
 argon2-cffi
 bcrypt
+Flask-WTF
