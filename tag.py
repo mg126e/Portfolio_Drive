@@ -1,6 +1,7 @@
 '''Helpers for retrieving, editing, and deleting tags.'''
 
 import cs304dbi as dbi
+import search as sch # handles search tag and titles
 
 
 def update_tag(conn, sid, tag_id, new_name, new_description):
@@ -53,3 +54,12 @@ def delete_tag_object(conn, sid, tag_id):
     with dbi.dict_cursor(conn) as curs:
         curs.execute('delete from tag where sid=%s and tag_id=%s',
             [sid, tag_id])
+
+def delete_assocaited_tags(conn, sid, tags):
+    '''Deletes any tags that are no longer linked to any input.'''
+    with dbi.dict_cursor(conn) as curs:
+        for tag in tags:
+            curs.execute('select count(*) from input_to_tag where tag_id = %s',
+                         [tag['tag_id']])
+            if curs.fetchone()['count(*)'] == 0:
+                delete_tag_object(conn, sid, tag['tag_id'])

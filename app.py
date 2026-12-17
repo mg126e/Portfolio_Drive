@@ -21,7 +21,6 @@ import edit_profile as eph # handles edit profile
 import search as sch # handles search tag and titles
 import file_upload as fuh # handles create input and upload files
 import file_download as fdh #handles download files
-import edit_profile as eph # handles edit profile
 import home_file_finder as hff # handles getting all of user's tags and files for home page
 import tag as tgh # handles edit and delete tags
 
@@ -212,6 +211,38 @@ def view_input(input_id):
         file=file,
         page_title='View Item'
         )
+
+@app.route('/delete_input/<input_id>/')
+def delete_project(input_id):
+    '''Deletes an input and its associated file attachment (if any) owned by the logged-in user.'''
+    sid = session.get('sid')
+    if sid is None:
+        flash('Please log in to delete project.')
+        return redirect(url_for('home'))
+    
+    with dbi.connect() as conn:
+        input_object = sch.get_object_from_input(conn, sid, input_id)
+        #don't allow for nonexisting input query
+        if input_object is None:
+            flash('Unable to find project, try again later.')
+            return redirect(url_for('home'))
+    
+        #get the file attachment (if any) before deleting the input
+        file = sch.get_uploadedfile_from_input(conn, input_id)
+        #delete the project/input and its associated file attachment (if any)
+        tags = fuh.delete_project(conn, sid, input_id)
+        conn.commit()
+        
+        #deletes any tags that are no longer associated with any inputs
+        tgh.delete_assocaited_tags(conn, sid, tags)
+        conn.commit()
+        
+    #remove the stored file from disk if it exists
+    if file is not None:
+        fuh.remove_stored_file(app.config['UPLOADS'], file['storage_key'])
+        
+    flash('Project deleted successfully.')
+    return redirect(url_for('home'))
 
 @app.route('/view_input/<input_id>/edit/', methods=['GET', 'POST'])
 def editInput(input_id):
