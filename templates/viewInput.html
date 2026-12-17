@@ -3,13 +3,14 @@
 
 <div style="display: flex; align-items: center; gap: 50px">
     <h1>Viewing Item: {{input.title}}</h1>
-    <a href= "{{ url_for('editInput', input_id=input.input_id) }}">
-        style = "dispay: inline-flex; align-items: center; gap 8px">
+    <a href= "{{ url_for('editInput', input_id=input.input_id) }}"
+        style = "display: inline-flex; align-items: center; gap: 8px">
         <image src="{{url_for('static', filename='image/pencil.svg')}}"
             alt="pencil to edit"
             width="20"
-            height="20"
-        Edit {{input.title}}</a>
+            height="20">
+        Edit {{input.title}}
+    </a>
 </div>
 
 <p>Last updated at: {{input.updated_at}}</p>
@@ -31,14 +32,6 @@
             {% if tag.description %}
                 —> {{ tag.description }}
             {% endif %}
-            <span class="tag-actions">
-                <a href="{{ url_for('edit_tag', input_id=input.input_id,tag_id=tag.tag_id) }}" title="Edit tag">
-                    <img src="{{ url_for('static', filename='image/pencil.svg') }}" 
-                        alt="pencil to edit"
-                        width="15"
-                        height="15">
-                </a>
-            </span>
         </li>
     {% endfor %}
     </ul>
