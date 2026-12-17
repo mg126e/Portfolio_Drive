@@ -3,6 +3,8 @@
 
 <h1>Edit Tag: {{tag.name}}</h1>
 
+<p>Changes here apply to every item that has this tag!</p>
+
 <form method="post">
     <label for="name">Tag name:</label>
     <input type="text" id="name" name="name" maxlength="50" value="{{ tag.name }}" required>
@@ -11,7 +13,7 @@
     <textarea id="description" name="description">{{ tag.description or '' }}</textarea>
 
     <button type="submit">Save</button> 
-    <a href="{{ url_for('view_input', input_id=input_id) }}">Cancel</a>
+    <a href="{{ url_for('manage_tags') }}">Cancel</a>
 </form>
 
 {% endblock %}

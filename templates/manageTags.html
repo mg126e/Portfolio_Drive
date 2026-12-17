@@ -1,0 +1,62 @@
+{% extends "baseGreet.html" %}
+{% block main_content %}
+
+<h1>Manage Tags</h1>
+
+<p>Renaming or deleting a tag here changes it on every item that has this tag.
+    To change the tags on just one item, edit that item instead.
+</p>
+
+{% if tags %}
+<div class="manage-tag-list">
+    {% for tag in tags %}
+    <article class="manage-tag-card">
+        <div class="manage-tag-details">
+            <a class="manage-tag-name"
+               href="{{ url_for('search', query=tag.name, query_type='tag') }}">
+                {{ tag.name }}
+            </a>
+
+            {% if tag.description %}
+            <p class="manage-tag-description">{{ tag.description }}</p>
+            {% else %}
+            <p class="manage-tag-description no-description">no description</p>
+            {% endif %}
+        </div>
+
+        <span class="manage-tag-count">
+            {{ tag.num }} {{ 'item' if tag.num == 1 else 'items' }}
+        </span>
+
+        <a class="manage-tag-action"
+           href="{{ url_for('edit_tag', tag_id=tag.tag_id) }}"
+           title="Rename tag for all items"
+           aria-label="Rename {{ tag.name }}">
+            <img src="{{ url_for('static', filename='image/pencil.svg') }}"
+                 alt=""
+                 width="20"
+                 height="20">
+        </a>
+
+        <form class="delete-tag-form"
+              method="post"
+              action="{{ url_for('delete_tag', tag_id=tag.tag_id) }}"
+              onsubmit="return confirm('Delete this tag from all {{tag.num}} item(s)? This cannot be undone.');">
+            <button type="submit"
+                    class="delete-tag-button manage-tag-action"
+                    title="Delete tag for all items"
+                    aria-label="Delete {{ tag.name }}">
+                <img src="{{ url_for('static', filename='image/delete.svg') }}"
+                     alt=""
+                     width="20"
+                     height="20">
+            </button>
+        </form>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<p>No tags yet.</p>
+{% endif %}
+
+{% endblock %}
