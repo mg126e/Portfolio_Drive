@@ -24,6 +24,7 @@ import file_download as fdh #handles download files
 import edit_profile as eph # handles edit profile
 import home_file_finder as hff # handles getting all of user's tags and files for home page
 import tag as tgh # handles edit and delete tags
+import sharing as shr # handles input sharing between users
 
 # we need a secret_key to use flash() and sessions
 app.secret_key = secrets.token_hex()
