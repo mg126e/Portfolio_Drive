@@ -531,7 +531,7 @@ def file_upload():
         return redirect(url_for('file_upload'))
 
     stored_name = None
-    with dbi.connect as conn:
+    with dbi.connect() as conn:
         try:
             if has_file:
                 original_name, stored_name = fuh.save_file(f, app.config['UPLOADS'])
